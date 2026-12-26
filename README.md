@@ -1,0 +1,29 @@
+# Notlarım
+
+Haftalık takvim ve serbest modüllerden oluşan, internetsiz de çalışan not uygulaması (PWA).
+React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler yalnız cihazda durur.
+
+- `npm install`: gerekli paketleri kurar
+- `npm run dev`: bilgisayarda çalıştırır
+- `npm run build`: yayına hazırlar (`dist` klasörü)
+
+| Dosya | Görevi |
+|---|---|
+| `src/db.ts` | Veritabanı tabloları |
+| `src/tarih.ts` | Tarih hesapları |
+| `src/yedek.ts` | Yedek alma ve geri yükleme |
+| `src/App.tsx` | Hangi ekranın görüneceği |
+| `src/HaftaTakvimi.tsx` | Kaydırılan haftalık takvim |
+| `src/PlanFormu.tsx` | Plan ekleme ve düzenleme |
+| `src/useKaydirma.ts` | Sağa sola kaydırma (takvim ve notlar) |
+| `src/AltBolum.tsx` | Hafızam, Notum, Derslerim sekmeleri |
+| `src/GunSayfalari.tsx` | Gün gün kaydırılan sayfalar |
+| `src/Notum.tsx` | Günlük notlar |
+| `src/Dersler.tsx` | Ders programı |
+| `src/Moduller.tsx` | Modül listesi |
+| `src/ModulSayfasi.tsx` | Modülün içindeki checklist |
+| `src/Ayarlar.tsx` | Ayarlar sayfası |
+| `src/tema.ts`, `src/TemaBolumu.tsx` | Renk teması |
+| `src/fotoIslemleri.ts`, `src/Foto.tsx` | Fotoğraf küçültme ve gösterme |
+| `src/YedekBolumu.tsx` | Yedek düğmeleri |
+| `public/sw.js` | İnternetsiz çalışma |
