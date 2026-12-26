@@ -192,6 +192,22 @@ li input:not([type]) { flex: 1; width: 0; min-width: 0; } /* düzenlerken satır
 .adimlar li { display: list-item; border: 0; padding: 6px 0; }
 .yedek h3 { font-size: 17px; margin: 20px 0 0; }
 
+/* Tanıtım kartları: tarayıcının kendi kaydırması, her kart yerine oturur (scroll-snap) */
+.tanitim-kartlari { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; border-radius: 16px; }
+.tanitim-kartlari::-webkit-scrollbar { display: none; }
+.tanitim-kartlari:focus-visible { outline-offset: -3px; }
+.tanitim article { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; display: flex; flex-direction: column; padding: 18px; background: var(--kart); }
+.tanitim h3 { font-size: 20px; margin: 0 0 8px; }
+.tanitim article p { color: var(--yazi); }
+.tanitim-ornek { display: grid; gap: 8px; margin-top: auto; }
+.tanitim-ornek span { background: var(--zemin); border-left: 4px solid var(--vurgu); border-radius: 10px; padding: 8px 12px; }
+.ayar .tanitim article { padding: 0; }
+.ayar .tanitim .ok { background: var(--zemin); }
+.tanitim-alt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.noktalar { display: flex; gap: 8px; }
+.noktalar i { width: 8px; height: 8px; border-radius: 50%; background: var(--kenar); opacity: 0.5; }
+.noktalar .dolu { background: var(--vurgu); opacity: 1; }
+
 /* Asistan */
 .balon { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 60px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 6px 20px rgb(3 8 22 / 0.6); }
 .asistan-pencere { position: fixed; inset: auto; top: var(--ust, 0); left: 50%; translate: -50% 0; margin: 0; width: min(620px, 100vw); max-width: none; height: var(--boy, 100dvh); max-height: none; border: 0; border-radius: 0; background: var(--zemin); padding: calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom)); }
@@ -219,4 +235,4 @@ li input:not([type]) { flex: 1; width: 0; min-width: 0; } /* düzenlerken satır
 .dinliyor p { flex: 1; margin: 0; color: #ffd98a; max-height: 30vh; overflow-y: auto; }
 .dinliyor button { flex: none; }
 
-@media (prefers-reduced-motion: reduce) { .serit { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .serit { transition: none !important; } .tanitim-kartlari { scroll-behavior: auto; } }

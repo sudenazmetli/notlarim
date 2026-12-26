@@ -27,6 +27,7 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda duru
 | `src/fotoIslemleri.ts`, `src/Foto.tsx` | Fotoğraf küçültme ve gösterme |
 | `src/YedekBolumu.tsx`, `src/SiklikSec.tsx` | Ayarlar'daki yedek bölümü |
 | `src/useYedekAl.ts`, `src/YedekHatirlatma.tsx` | Yedek alma ve ana ekrandaki hatırlatma |
+| `src/Tanitim.tsx` | Kaydırılan "Nasıl kullanılır?" kartları |
 | `src/IlkAcilis.tsx` | İlk açılışta yedeği anlatan ekran |
 | `src/dersGunleri.ts` | Hangi gün hangi ders var, tatil mi? |
 | `src/tatiller.ts` | Resmî tatiller ve bayramlar |

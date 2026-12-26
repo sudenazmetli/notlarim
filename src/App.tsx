@@ -11,6 +11,7 @@ import Ayarlar from './Ayarlar'
 import HaftaTakvimi from './HaftaTakvimi'
 import IlkAcilis from './IlkAcilis'
 import ModulSayfasi from './ModulSayfasi'
+import Tanitim from './Tanitim'
 import YedekHatirlatma from './YedekHatirlatma'
 
 // iPhone'da Safari'nin içinde miyiz, yoksa ana ekrandan mı açıldık?
@@ -26,6 +27,7 @@ export default function App() {
   const [seciliGun, setSeciliGun] = useState(bugun) // takvimde en son basılan gün, Notum bu günü gösterir
   const [pazartesi, setPazartesi] = useState(() => haftaninBasi(bugun())) // takvimde görünen haftanın ilk günü
   const [sekme, setSekme] = useState<Sekme>('hafizam')
+  const [tanitimBitti, setTanitimBitti] = useState(false) // yalnız ilk açılışta işe yarar
   const [, yenidenCiz] = useReducer((n: number) => n + 1, 0) // yedek bilgisi değişince ekranı tazeler
   const kayitVar = useLiveQuery(
     async () => (await db.maddeler.count()) + (await db.planlar.count()) + (await db.notlar.count()) + (await db.dersler.count()) > 0,
@@ -39,8 +41,9 @@ export default function App() {
 
   const anaEkran = () => setEkran('ana')
 
-  // İlk açılış. Safari'de sormayız, çünkü asıl uygulama ana ekrandan açılacak.
+  // İlk açılış: önce tanıtım, sonra yedek sorusu. Safari'de sormayız, çünkü asıl uygulama ana ekrandan açılacak.
   if (!iphoneSafari && yedekSikligi() === null) {
+    if (!tanitimBitti) return <main><Tanitim bitir={() => setTanitimBitti(true)} /></main>
     return <main><IlkAcilis secildi={(siklik) => { siklikSec(siklik); yenidenCiz() }} /></main>
   }
 
