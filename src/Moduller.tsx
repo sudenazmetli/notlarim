@@ -8,7 +8,7 @@ import { db, modulEkle, sirayiKaydet, type Modul } from './db'
 const BASILI_TUTMA = 350 // milisaniye
 
 // Dokununca eklenen hazır modüller. Kendiliğinden açılmazlar, isteyen seçer.
-const HAZIRLAR = ['Filmler', 'Diziler', 'Kitaplar', 'Alınacaklar', 'Gezilecek yerler', 'Yemek tarifleri', 'Yapılacaklar', 'Hediye fikirleri']
+const HAZIRLAR = ['Unutma', 'Filmler', 'Diziler', 'Kitaplar', 'Alınacaklar', 'Gezilecek yerler', 'Yemek tarifleri', 'Yapılacaklar', 'Hediye fikirleri']
 // Alt modül önerileri: modülün adı bu harflerle başlıyorsa
 const ALT_HAZIRLAR: [string, string[]][] = [
   ['film', ['İzlenecekler', 'İzlediklerim']],
