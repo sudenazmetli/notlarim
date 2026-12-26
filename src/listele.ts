@@ -1,7 +1,7 @@
 // KAYITLARI LİSTELEME: "yarın neyim var?", "filmleri listele"
 // Listeyi telefondaki kayıtlardan uygulama çıkarır, kayıtlar Google'a gönderilmez.
 // Basit soruları burada anlarız. Anlamazsak Gemini yalnız neyin sorulduğunu söyler.
-import { db } from './db'
+import { db, modulYolu, yoldanBul } from './db'
 import { dersVerisi, gunuBul } from './dersGunleri'
 import { bicimle, bugun, gunEkle, haftaninGunu } from './tarih'
 
@@ -17,8 +17,12 @@ export function istegiAnla(metin: string, moduller: string[]): Istek | null {
   if (m.length > 60 || !/(neyim|neler|ne|derslerim|planlarım|dersim|işim) var|listele|göster/.test(m) || /ekle|yaz|sil/.test(m)) return null
   const kelimeler = m.split(/[^\p{L}\d]+/u)
 
-  // "filmleri" kelimesi "Film" modülüyle başlıyor
-  const uyanlar = moduller.filter((ad) => kucuk(ad).split(/\s+/).every((parca) => parca !== '' && kelimeler.some((k) => k.startsWith(parca))))
+  // "filmleri" → "Filmler", "izlenecek filmler" → "Filmler > İzlenecekler". En çok kelimesi uyan kazanır.
+  const parcalar = (ad: string) => kucuk(ad).split(/[\s>]+/).filter(Boolean)
+  const benzer = (parca: string, k: string) => k.startsWith(parca) || (k.length >= 5 && parca.startsWith(k))
+  const hepsi = moduller.filter((ad) => parcalar(ad).every((parca) => kelimeler.some((k) => benzer(parca, k))))
+  const enUzun = Math.max(0, ...hepsi.map((ad) => parcalar(ad).length))
+  const uyanlar = hepsi.filter((ad) => parcalar(ad).length === enUzun)
   if (uyanlar.length === 1) return { modul: uyanlar[0] }
 
   // Bir tarih ya da "gelecek hafta" gibi bir söz varsa hesabı Gemini'ye bırak
@@ -36,13 +40,19 @@ export function istegiAnla(metin: string, moduller: string[]): Istek | null {
 export const listele = (istek: Istek) => ('modul' in istek ? moduluListele(istek.modul) : gunleriListele(istek.ilk, istek.son))
 
 async function moduluListele(ad: string) {
-  const modul = (await db.moduller.toArray()).find((m) => kucuk(m.ad.trim()) === kucuk(ad.trim()))
+  const hepsi = await db.moduller.orderBy('sira').toArray()
+  const modul = yoldanBul(ad, hepsi)
   if (!modul) return `"${ad}" adında bir modülün yok.`
-  const maddeler = await db.maddeler.where({ modulId: modul.id }).toArray()
-  if (maddeler.length === 0) return `${modul.ad} boş.`
-  const bekleyen = maddeler.filter((m) => !m.bitti).map((m) => `• ${m.yazi || 'Fotoğraf'}`)
-  const biten = maddeler.filter((m) => m.bitti).map((m) => `✓ ${m.yazi || 'Fotoğraf'}`)
-  return [`${modul.ad}:`, ...bekleyen, ...biten].join('\n')
+  // Modülün kendi maddeleri, ardından alt modüllerininkiler
+  const listeler: string[] = []
+  for (const m of [modul, ...hepsi.filter((x) => x.ustId === modul.id)]) {
+    const maddeler = await db.maddeler.where({ modulId: m.id }).toArray()
+    if (maddeler.length === 0) continue
+    const bekleyen = maddeler.filter((x) => !x.bitti).map((x) => `• ${x.yazi || 'Fotoğraf'}`)
+    const biten = maddeler.filter((x) => x.bitti).map((x) => `✓ ${x.yazi || 'Fotoğraf'}`)
+    listeler.push([`${modulYolu(m, hepsi)}:`, ...bekleyen, ...biten].join('\n'))
+  }
+  return listeler.join('\n\n') || `${modulYolu(modul, hepsi)} boş.`
 }
 
 async function gunleriListele(ilk: string, son: string) {

@@ -5,7 +5,7 @@ import Dexie, { type Table } from 'dexie'
 import { bugun } from './tarih'
 
 // Her tablodaki bir kaydın içinde hangi bilgiler var?
-export type Modul = { id: number; ad: string; sira: number } // sira: ekrandaki yeri, küçük olan önce gelir
+export type Modul = { id: number; ad: string; sira: number; ustId?: number } // sira: ekrandaki yeri, küçük olan önce gelir. ustId: alt modülse içinde durduğu modül
 export type Madde = { id: number; modulId: number; yazi: string; bitti: boolean; eklendi?: string } // eklendi: 'YYYY-AA-GG', eski maddelerde yok
 export type Plan = { id: number; baslik: string; tarih: string; saat: string } // tarih: "2026-12-28", saat: "14:30" ya da ""
 export type Not = { tarih: string; yazi: string } // her günün tek notu olur, bu yüzden numara yerine tarihi kullanırız
@@ -55,11 +55,11 @@ export function notKaydet(tarih: string, yazi: string) {
   return yazi === '' ? db.notlar.delete(tarih) : db.notlar.put({ tarih, yazi })
 }
 
-// Yeni modülü listenin sonuna ekler
-export function modulEkle(ad: string) {
+// Yeni modülü listenin sonuna ekler. ustId verilirse o modülün içine koyar.
+export function modulEkle(ad: string, ustId?: number) {
   return db.transaction('rw', db.moduller, async () => {
     const son = await db.moduller.orderBy('sira').last()
-    await db.moduller.add({ ad, sira: (son?.sira ?? -1) + 1 })
+    return db.moduller.add({ ad, sira: (son?.sira ?? -1) + 1, ...(ustId !== undefined && { ustId }) })
   })
 }
 
@@ -86,12 +86,34 @@ export function maddeSil(id: number) {
   })
 }
 
-// Modülü silerken içindeki maddeleri ve fotoğrafları da sileriz, yoksa sahipsiz kalırlar.
+// Modülü silerken alt modüllerini, maddelerini ve fotoğraflarını da sileriz, yoksa sahipsiz kalırlar.
 export function modulSil(id: number) {
   return db.transaction('rw', db.moduller, db.maddeler, db.fotolar, async () => {
-    await db.fotolar.bulkDelete(await db.maddeler.where({ modulId: id }).primaryKeys())
-    await db.maddeler.where({ modulId: id }).delete()
-    await db.moduller.delete(id)
+    const altlar = await db.moduller.filter((m) => m.ustId === id).primaryKeys()
+    for (const silinecek of [...altlar, id]) {
+      await db.fotolar.bulkDelete(await db.maddeler.where({ modulId: silinecek }).primaryKeys())
+      await db.maddeler.where({ modulId: silinecek }).delete()
+      await db.moduller.delete(silinecek)
+    }
+  })
+}
+
+// Modülün tam adı: "Filmler" ya da alt modülse "Filmler > İzlenecekler"
+export function modulYolu(modul: Modul, hepsi: Modul[]) {
+  const ust = hepsi.find((m) => m.id === modul.ustId)
+  return ust ? `${ust.ad} > ${modul.ad}` : modul.ad
+}
+
+const sade = (ad: string) => ad.split('>').map((parca) => parca.trim().toLocaleLowerCase('tr-TR')).join('>')
+export const yoldanBul = (yol: string, hepsi: Modul[]) => hepsi.find((m) => sade(modulYolu(m, hepsi)) === sade(yol))
+
+// Verilen yoldaki modülün numarasını verir, yoksa açar
+export function modulBulYaDaAc(yol: string) {
+  return db.transaction('rw', db.moduller, async () => {
+    const [ustAd, altAd] = yol.split('>').map((parca) => parca.trim())
+    const ustId = yoldanBul(ustAd, await db.moduller.toArray())?.id ?? await modulEkle(ustAd)
+    if (!altAd) return ustId
+    return yoldanBul(`${ustAd} > ${altAd}`, await db.moduller.toArray())?.id ?? await modulEkle(altAd, ustId)
   })
 }
 

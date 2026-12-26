@@ -81,7 +81,8 @@ function gecerliMi(v: Veri) {
   const metin = (x: unknown) => typeof x === 'string'
   return (
     (v.tarih === undefined || /^\d{4}-\d{2}-\d{2}$/.test(v.tarih)) &&
-    v.moduller.every((m) => sayi(m.id) && metin(m.ad)) &&
+    v.moduller.every((m) => sayi(m.id) && metin(m.ad) &&
+      (m.ustId === undefined || v.moduller.some((ust) => ust.id === m.ustId && ust.ustId === undefined))) &&
     v.maddeler.every((m) => sayi(m.id) && sayi(m.modulId) && metin(m.yazi) && typeof m.bitti === 'boolean' &&
       (m.eklendi === undefined || /^\d{4}-\d{2}-\d{2}$/.test(m.eklendi))) &&
     v.planlar.every((p) => sayi(p.id) && metin(p.baslik) && /^\d{4}-\d{2}-\d{2}$/.test(p.tarih) && metin(p.saat)) &&

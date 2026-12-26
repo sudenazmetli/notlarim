@@ -1,7 +1,7 @@
 // ASİSTAN: sağ alttaki balon ve açılan sohbet
 // Konuş, yaz ya da fotoğraf at. Öneri kartı çıkar, "Ekle" deyince kaydedilir.
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { db } from './db'
+import { db, modulYolu } from './db'
 import { fotoyuYaziyaCevir } from './fotoIslemleri'
 import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, baglantiVar, mesajHazirla, type Mesaj } from './gemini'
 import { istegiAnla, listele } from './listele'
@@ -116,7 +116,7 @@ export default function Asistan() {
         await kaydet(bekleyen)
         return
       }
-      const moduller = (await db.moduller.orderBy('sira').toArray()).map((m) => m.ad)
+      const moduller = (await db.moduller.orderBy('sira').toArray()).map((m, _, hepsi) => modulYolu(m, hepsi))
       // "Yarın neyim var?" gibi basit soruların cevabı telefonda, internet gerekmez
       const istek = wav || gonderilen ? null : istegiAnla(metin, moduller)
       if (istek) {

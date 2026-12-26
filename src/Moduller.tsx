@@ -3,15 +3,23 @@
 // Bir modüle basılı tutup sürükleyince yeri değişir.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, modulEkle, sirayiKaydet } from './db'
+import { db, modulEkle, sirayiKaydet, type Modul } from './db'
 
 const BASILI_TUTMA = 350 // milisaniye
 
 // Dokununca eklenen hazır modüller. Kendiliğinden açılmazlar, isteyen seçer.
 const HAZIRLAR = ['Filmler', 'Diziler', 'Kitaplar', 'Alınacaklar', 'Gezilecek yerler', 'Yemek tarifleri', 'Yapılacaklar', 'Hediye fikirleri']
+// Alt modül önerileri: modülün adı bu harflerle başlıyorsa
+const ALT_HAZIRLAR: [string, string[]][] = [
+  ['film', ['İzlenecekler', 'İzlediklerim']],
+  ['dizi', ['İzlenecekler', 'İzlediklerim']],
+  ['kitap', ['Okunacaklar', 'Okuduklarım']],
+  ['gez', ['Gidilecekler', 'Gittiklerim']],
+]
 const kucuk = (ad: string) => ad.trim().toLocaleLowerCase('tr-TR')
 
-export default function Moduller({ ac, formAcik, setFormAcik }: {
+export default function Moduller({ ust, ac, formAcik, setFormAcik }: {
+  ust?: Modul // verilirse onun alt modülleri, verilmezse ana modüller gösterilir
   ac: (id: number) => void
   formAcik: boolean // + tuşuna basıldı mı?
   setFormAcik: (acik: boolean) => void
@@ -20,7 +28,8 @@ export default function Moduller({ ac, formAcik, setFormAcik }: {
   const [secilen, setSecilen] = useState<string[]>([]) // hazırlardan az önce eklenenler
   const [sira, setSira] = useState<number[]>([]) // sürükleyince oluşan yeni sıra (modül numaraları)
   const [tutulan, setTutulan] = useState<number | null>(null) // şu an sürüklenen modül
-  const moduller = useLiveQuery(() => db.moduller.orderBy('sira').toArray())
+  const hepsi = useLiveQuery(() => db.moduller.orderBy('sira').toArray())
+  const moduller = hepsi?.filter((m) => m.ustId === ust?.id)
   const maddeler = useLiveQuery(() => db.maddeler.toArray())
 
   // Ref: değişince ekranı yeniden çizdirmeyen bilgiler
@@ -47,27 +56,29 @@ export default function Moduller({ ac, formAcik, setFormAcik }: {
   async function ekle(e: FormEvent) {
     e.preventDefault()
     if (ad.trim() === '') return
-    await modulEkle(ad.trim())
+    await modulEkle(ad.trim(), ust?.id)
     setAd('')
     setFormAcik(false)
   }
 
   function hazirEkle(hazir: string) {
     setSecilen([...secilen, hazir])
-    modulEkle(hazir)
+    modulEkle(hazir, ust?.id)
   }
 
   // Zaten olanları önerme: "Film" modülü varsa "Filmler" çıkmaz
-  const oneriler = HAZIRLAR.filter((h) => !secilen.includes(h) &&
+  const hazirlar = ust ? ALT_HAZIRLAR.find(([bas]) => kucuk(ust.ad).startsWith(bas))?.[1] ?? [] : HAZIRLAR
+  const oneriler = hazirlar.filter((h) => !secilen.includes(h) &&
     !moduller?.some((m) => m.ad.trim() !== '' && (kucuk(h).startsWith(kucuk(m.ad)) || kucuk(m.ad).startsWith(kucuk(h)))))
   // Liste boşken ya da + açıkken görünür. Birini seçince kapanmaz ki başkasını da seçebilsin.
-  const onerilerAcik = moduller !== undefined && oneriler.length > 0 && (formAcik || moduller.length === 0 || secilen.length > 0)
+  const onerilerAcik = moduller !== undefined && oneriler.length > 0 && (formAcik || (!ust && moduller.length === 0) || secilen.length > 0)
 
-  // Modülün altında yazan kısa bilgi
+  // Modülün altında yazan kısa bilgi. Alt modüllerdeki maddeler de sayılır.
   function durum(modulId: number) {
-    const hepsi = (maddeler ?? []).filter((m) => m.modulId === modulId)
-    const kalan = hepsi.filter((m) => !m.bitti).length
-    if (hepsi.length === 0) return 'Boş'
+    const idler = [modulId, ...(hepsi ?? []).filter((m) => m.ustId === modulId).map((m) => m.id)]
+    const icindekiler = (maddeler ?? []).filter((m) => idler.includes(m.modulId))
+    const kalan = icindekiler.filter((m) => !m.bitti).length
+    if (icindekiler.length === 0) return 'Boş'
     return kalan === 0 ? 'Hepsi tamam' : `${kalan} madde var`
   }
 
@@ -138,7 +149,7 @@ export default function Moduller({ ac, formAcik, setFormAcik }: {
     <>
       {formAcik && (
         <form onSubmit={ekle}>
-          <input autoFocus aria-label="Yeni modül adı" placeholder="Film, kitap, yemek..." value={ad} onChange={(e) => setAd(e.target.value)} />
+          <input autoFocus aria-label={ust ? 'Yeni alt modül adı' : 'Yeni modül adı'} placeholder={ust ? 'Alt modülün adı' : 'Film, kitap, yemek...'} value={ad} onChange={(e) => setAd(e.target.value)} />
           <button>Ekle</button>
         </form>
       )}

@@ -1,18 +1,26 @@
 // BİR MODÜLÜN İÇİ: checklist, istenirse fotoğraflı
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, maddeEkle, maddeSil, modulSil, type Madde } from './db'
+import { db, maddeEkle, maddeSil, modulSil, type Madde, type Modul } from './db'
 import Foto from './Foto'
 import FotoSec from './FotoSec'
+import Moduller from './Moduller'
 import { bicimle } from './tarih'
 
-export default function ModulSayfasi({ modulId, geri }: { modulId: number; geri: () => void }) {
+export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; ac: (id: number) => void; geri: () => void }) {
   const [yazi, setYazi] = useState('')
   const [yeniFoto, setYeniFoto] = useState<Blob | null>(null) // seçildi, "Ekle"ye basılınca kaydedilecek
   const [hazirlaniyor, setHazirlaniyor] = useState(false) // fotoğraf küçültülürken Ekle beklesin
   const [hata, setHata] = useState('')
   const [silinsinMi, setSilinsinMi] = useState(false)
-  const modul = useLiveQuery(() => db.moduller.get(modulId), [modulId])
+  const [altFormAcik, setAltFormAcik] = useState(false) // "Alt modül ekle"ye basıldı mı?
+  const moduller = useLiveQuery(() => db.moduller.orderBy('sira').toArray())
+  const modul = moduller?.find((m) => m.id === modulId)
+  const ust = moduller?.find((m) => m.id === modul?.ustId) // alt modüldeysek içinde durduğu modül
+  const altlar = (moduller ?? []).filter((m) => m.ustId === modulId)
+  // Maddelerin taşınabileceği yerler: ana modül ve bütün alt modülleri
+  const aile = (moduller ?? []).filter((m) => m.id === (ust ?? modul)?.id || m.ustId === (ust ?? modul)?.id)
+  const cik = () => (ust ? ac(ust.id) : geri())
   const maddeler = useLiveQuery(() => db.maddeler.where({ modulId }).toArray(), [modulId])
 
   // Tamamlananlar listenin altına insin
@@ -33,13 +41,20 @@ export default function ModulSayfasi({ modulId, geri }: { modulId: number; geri:
 
   async function moduluSil() {
     await modulSil(modulId)
-    geri()
+    cik()
   }
 
   return (
     <>
-      <button className="sade" onClick={geri}>‹ Ana ekran</button>
+      <button className="sade" onClick={cik}>‹ {ust ? ust.ad : 'Ana ekran'}</button>
       <h1>{modul?.ad}</h1>
+      {/* Alt modülün içinde bir daha alt modül olmaz */}
+      {modul && !ust && (
+        <div className="altlar">
+          <Moduller ust={modul} ac={ac} formAcik={altFormAcik} setFormAcik={setAltFormAcik} />
+          <button className="sade" onClick={() => setAltFormAcik(!altFormAcik)}>{altFormAcik ? 'Vazgeç' : '+ Alt modül ekle'}</button>
+        </div>
+      )}
       <form onSubmit={ekle}>
         <FotoSec ad="Fotoğraf seç" secildi={setYeniFoto} hataVer={setHata} mesgul={setHazirlaniyor} />
         <input aria-label="Yeni madde" placeholder="Ne ekleyelim?" value={yazi} onChange={(e) => setYazi(e.target.value)} />
@@ -55,15 +70,15 @@ export default function ModulSayfasi({ modulId, geri }: { modulId: number; geri:
         </div>
       )}
       {hata && <p role="alert" className="hatirlat">{hata}</p>}
-      {maddeler?.length === 0 && !yeniFoto && <p>Bu modül boş. İlk maddeni ekle.</p>}
+      {maddeler?.length === 0 && altlar.length === 0 && !yeniFoto && <p>Bu modül boş. İlk maddeni ekle.</p>}
 
       <ul>
-        {sirali.map((m) => <MaddeSatiri key={m.id} madde={m} hataVer={setHata} />)}
+        {sirali.map((m) => <MaddeSatiri key={m.id} madde={m} aile={aile} hataVer={setHata} />)}
       </ul>
 
       {silinsinMi ? (
         <div className="uyari">
-          <p>"{modul?.ad}", içindeki bütün maddeler ve fotoğraflar silinecek. Geri alınamaz.</p>
+          <p>"{modul?.ad}", içindeki {altlar.length > 0 && 'alt modüller, '}bütün maddeler ve fotoğraflar silinecek. Geri alınamaz.</p>
           <button className="tehlike" onClick={moduluSil}>Evet, sil</button>
           <button className="sade" onClick={() => setSilinsinMi(false)}>Vazgeç</button>
         </div>
@@ -75,7 +90,7 @@ export default function ModulSayfasi({ modulId, geri }: { modulId: number; geri:
 }
 
 // Tek bir madde. ✓ tamamlandı diye işaretler, yazıya dokununca düzenleme, fotoğrafa dokununca büyük hâli açılır.
-function MaddeSatiri({ madde, hataVer }: { madde: Madde; hataVer: (hata: string) => void }) {
+function MaddeSatiri({ madde, aile, hataVer }: { madde: Madde; aile: Modul[]; hataVer: (hata: string) => void }) {
   const [duzenle, setDuzenle] = useState(false)
   const [buyuk, setBuyuk] = useState(false)
   const foto = useLiveQuery(() => db.fotolar.get(madde.id), [madde.id])?.foto
@@ -125,6 +140,13 @@ function MaddeSatiri({ madde, hataVer }: { madde: Madde; hataVer: (hata: string)
           {/* Fotoğraf tuşu yalnız düzenlerken görünür */}
           {!foto && <FotoSec ad={`${ad} için fotoğraf ekle`} secildi={fotoEkle} hataVer={hataVer} />}
           <button className="sade" onClick={() => setDuzenle(false)}>Tamam</button>
+          {aile.length > 1 && (
+            <label className="tasi">Yeri
+              <select value={madde.modulId} onChange={(e) => db.maddeler.update(madde.id, { modulId: Number(e.target.value) })}>
+                {aile.map((m) => <option key={m.id} value={m.id}>{m.ad}</option>)}
+              </select>
+            </label>
+          )}
           <small className="eklenme">
             {madde.eklendi
               ? `Eklendi: ${bicimle(madde.eklendi, { day: 'numeric', month: 'long', year: 'numeric' })}`

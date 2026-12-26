@@ -1,7 +1,7 @@
 // ASİSTANIN ÖNERİLERİ
 // Asistan veritabanına kendisi yazmaz, yalnız öneri verir.
 // Sen "Ekle" deyince buradaki oneriEkle fonksiyonu kaydeder.
-import { db, donemEkle, maddeEkle, modulEkle, uygunDonem } from './db'
+import { db, donemEkle, maddeEkle, modulBulYaDaAc, uygunDonem } from './db'
 import { bicimle, bugun, tariheCevir, yaziyaCevir } from './tarih'
 
 export const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
@@ -33,7 +33,7 @@ export function oneriyeCevir(ham: unknown): Oneri | null {
     case 'plan':
       return tarihMi(tarih) ? { tur: 'plan', baslik, tarih, saat: saatMi(saat) ? saat : '' } : null
     case 'madde':
-      return al('modul') ? { tur: 'madde', modul: al('modul'), yazi: baslik } : null
+      return al('modul').split('>')[0].trim() ? { tur: 'madde', modul: al('modul'), yazi: baslik } : null
     case 'ders': {
       const gun = GUNLER.indexOf(al('gun'))
       if (gun === -1 || !saatMi(saat)) return null
@@ -66,8 +66,6 @@ export function oneriYazisi(o: Oneri): { yer: string; ne: string } {
   }
 }
 
-const sade = (ad: string) => ad.trim().toLocaleLowerCase('tr-TR')
-
 export async function oneriEkle(o: Oneri) {
   switch (o.tur) {
     case 'plan':
@@ -94,9 +92,7 @@ export async function oneriEkle(o: Oneri) {
       break
     case 'madde':
       await db.transaction('rw', db.moduller, db.maddeler, db.fotolar, async () => {
-        const bul = async () => (await db.moduller.toArray()).find((m) => sade(m.ad) === sade(o.modul))
-        if (!(await bul())) await modulEkle(o.modul) // böyle bir modül yoksa aç
-        await maddeEkle((await bul())!.id, o.yazi, null)
+        await maddeEkle(await modulBulYaDaAc(o.modul), o.yazi, null)
       })
   }
 }

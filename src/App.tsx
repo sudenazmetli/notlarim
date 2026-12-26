@@ -49,7 +49,7 @@ export default function App() {
   return (
     <>
       <main>
-        {ekran === 'ayarlar' ? <Ayarlar geri={anaEkran} /> : ekran !== 'ana' ? <ModulSayfasi modulId={ekran} geri={anaEkran} /> : (
+        {ekran === 'ayarlar' ? <Ayarlar geri={anaEkran} /> : ekran !== 'ana' ? <ModulSayfasi key={ekran} modulId={ekran} ac={setEkran} geri={anaEkran} /> : (
           <>
             {iphoneSafari && (
               <p className="ipucu">

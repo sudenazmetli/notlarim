@@ -25,7 +25,7 @@ const TALIMAT = `Sen "Notlarım" adlı kişisel not uygulamasının Türkçe asi
 
 Öneri türleri:
 - plan: belli bir güne ait iş, randevu, son başvuru tarihi. baslik, tarih (YYYY-AA-GG), biliniyorsa saat (SS:DD).
-- madde: tarihi olmayan liste kaydı (dizi, film, kitap, yemek, gezilecek yer, alınacak eşya). baslik ve modul. Uygun olan mevcut modülün adını aynen kullan, yoksa kısa yeni bir ad ver.
+- madde: tarihi olmayan liste kaydı (dizi, film, kitap, yemek, gezilecek yer, alınacak eşya). baslik ve modul. Uygun olan mevcut modülün adını aynen kullan, yoksa kısa yeni bir ad ver. "Filmler > İzlenecekler" yazımı, Filmler'in içindeki İzlenecekler alt modülü demektir; uygun bir alt modül varsa onu seç.
 - ders: her hafta tekrar eden ders. baslik ders adı, gun, saat başlangıç, bitis, yer.
 - donem: okul dönemi. baslik dönem adı ("2027 Bahar"), tarih derslerin başladığı gün, sonTarih derslerin bittiği gün. Sınav haftaları döneme girmez.
 - dersYok: okulun ders yapılmayan ek günleri. baslik, tarih ilk gün, sonTarih son gün. Resmî tatiller ve bayramlar uygulamada hazır, onları önerme.
