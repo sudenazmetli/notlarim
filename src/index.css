@@ -190,7 +190,7 @@ li input:not([type]) { flex: 1; width: 0; min-width: 0; } /* düzenlerken satır
 .siklik button[aria-pressed='true'] { background: var(--vurgu); color: var(--koyu-yazi); }
 .adimlar { padding-left: 22px; line-height: 1.5; }
 .adimlar li { display: list-item; border: 0; padding: 6px 0; }
-.yedek h3 { font-size: 17px; margin: 20px 0 0; }
+.ayar section:not(.tanitim) h3 { font-size: 17px; margin: 20px 0 0; }
 
 /* Tanıtım kartları: tarayıcının kendi kaydırması, her kart yerine oturur (scroll-snap) */
 .tanitim-kartlari { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; border-radius: 16px; }

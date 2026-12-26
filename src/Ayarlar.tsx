@@ -1,4 +1,5 @@
-// AYARLAR SAYFASI: renk teması, yedek ve nasıl kullanılır
+// AYARLAR SAYFASI: renk teması, yedek, gizlilik ve nasıl kullanılır
+import GizlilikBolumu from './GizlilikBolumu'
 import Tanitim from './Tanitim'
 import TemaBolumu from './TemaBolumu'
 import YedekBolumu from './YedekBolumu'
@@ -10,6 +11,7 @@ export default function Ayarlar({ geri }: { geri: () => void }) {
       <h1>Ayarlar</h1>
       <div className="ayar"><TemaBolumu /></div>
       <div className="ayar"><YedekBolumu /></div>
+      <div className="ayar"><GizlilikBolumu /></div>
       <div className="ayar"><Tanitim /></div>
     </>
   )

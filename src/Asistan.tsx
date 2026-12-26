@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { db, modulYolu } from './db'
 import { fotoyuYaziyaCevir } from './fotoIslemleri'
-import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, baglantiVar, mesajHazirla, type Mesaj } from './gemini'
+import { asistanaSor, AsistanHatasi, baglantiVar, mesajHazirla, type Mesaj } from './gemini'
 import { istegiAnla, listele } from './listele'
 import { oneriEkle, oneriYazisi, type Oneri } from './oneri'
 import { useKonusma } from './useKonusma'
 import AnahtarGir from './AnahtarGir'
+import { useAnahtarVar } from './useAnahtarVar'
 import Foto from './Foto'
 import FotoSec from './FotoSec'
 
@@ -24,7 +25,7 @@ const base64 = async (dosya: Blob) => (await fotoyuYaziyaCevir(dosya)).split(','
 
 export default function Asistan() {
   const [acik, setAcik] = useState(false)
-  const [anahtarVar, setAnahtarVar] = useState(() => anahtarOku() !== '')
+  const anahtarVar = useAnahtarVar()
   const [satirlar, setSatirlar] = useState<Satir[]>([])
   const [gecmis, setGecmis] = useState<Mesaj[]>([])
   const [yazi, setYazi] = useState('')
@@ -193,13 +194,10 @@ export default function Asistan() {
     <dialog ref={pencere} className="asistan-pencere" onClose={kapat} aria-label="Asistan">
       <header>
         <h2>Asistan</h2>
-        {anahtarVar && (
-          <button className="sade" onClick={() => { anahtarSil(); setAnahtarVar(false); setHata('') }}>Anahtarı sil</button>
-        )}
         <button className="ok" aria-label="Kapat" onClick={kapat}>×</button>
       </header>
 
-      {!anahtarVar ? <AnahtarGir tamam={() => setAnahtarVar(true)} /> : (
+      {!anahtarVar ? <AnahtarGir tamam={() => setHata('')} /> : (
         <>
           <div className="sohbet" aria-live="polite">
             {satirlar.length === 0 && (

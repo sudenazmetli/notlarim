@@ -13,6 +13,10 @@ export default function IlkAcilis({ secildi }: { secildi: (siklik: Siklik) => vo
         <li><b>iCloud Drive</b>'da bir klasör seç ve kaydet.</li>
         <li>Sonrakilerde aynı klasörü seç, sorarsa <b>Değiştir</b>'e bas. Hep tek dosya kalır.</li>
       </ol>
+      <p className="ipucu">
+        <b>Tavsiyem iCloud Drive.</b> Telefonun bozulsa ya da değişse de yedeğin kaybolmaz. Yeni telefonda aynı Apple hesabıyla
+        giriş yap, sonra bu uygulamada Ayarlar'dan <b>Geri yükle</b>'ye basıp dosyayı seç.
+      </p>
       <h2>Ne sıklıkla hatırlatayım?</h2>
       <SiklikSec secili={null} sec={secildi} />
       <p>Bunu sonra Ayarlar'dan değiştirebilirsin. Eski bir yedeğin varsa oradan geri yüklersin.</p>

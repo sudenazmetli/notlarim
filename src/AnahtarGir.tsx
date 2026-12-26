@@ -24,7 +24,7 @@ export default function AnahtarGir({ tamam }: { tamam: () => void }) {
         <input type="password" autoComplete="off" aria-label="Gemini anahtarı" placeholder="Anahtarı yapıştır" value={anahtar} onChange={(e) => setAnahtar(e.target.value)} />
         <button>Kaydet</button>
       </form>
-      <p>Anahtar yalnız bu telefonda durur, yedeğe girmez. Kimseyle paylaşma.</p>
+      <p>Anahtar yalnız bu telefonda durur, yedeğe girmez. Kimseyle paylaşma. İstersen sonra Ayarlar'daki Gizlilik bölümünden silersin.</p>
       <p className="hatirlat">
         Ücretsiz kullanımda Google, asistana gönderdiğin yazı, ses ve fotoğrafları ürünlerini geliştirmek için kullanır,
         insanlar da görebilir. Kimlik, sağlık gibi özel şeyler gönderme. Konuşmanı yazıya telefonun çevirir, bunun için sesini kendi sunucusuna gönderebilir. 18 yaşından büyük olman gerekir.

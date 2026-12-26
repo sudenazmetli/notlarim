@@ -34,9 +34,14 @@ const KARTLAR = [
     ornek: ['"Yarın 3\'te dişçi"', '"Yarın neyim var?"'],
   },
   {
-    ad: 'Yedek ve renk',
-    yazi: 'Yazdıkların yalnız bu telefonda durur. Telefon değişirse ya da uygulama silinirse kaybolmasın diye arada yedek al. Yedek ve renk teması sağ üstteki Ayarlar\'da.',
-    ornek: ['Ayarlar › Yedek al'],
+    ad: 'Yedek',
+    yazi: 'Yazdıkların yalnız bu telefonda durur, arada yedek al. Tavsiyem iCloud Drive\'a kaydetmen: telefonun değişince aynı Apple hesabıyla girer, "Geri yükle" ile dosyanı seçersin.',
+    ornek: ['Yedek al › Dosyalara Kaydet › iCloud Drive'],
+  },
+  {
+    ad: 'Ayarlar',
+    yazi: 'Sağ üstteki düğme. Renk temasını, yedeği ve ne sıklıkla hatırlatılacağını buradan seçersin. Asistan anahtarını da Gizlilik bölümünden silebilirsin.',
+    ornek: ['Renk teması', 'Gizlilik › Anahtarı sil'],
   },
 ]
 

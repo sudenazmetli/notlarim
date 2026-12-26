@@ -7,8 +7,21 @@ import { GUNLER, oneriyeCevir, tarihMi, type Oneri } from './oneri'
 
 const ANAHTAR = 'geminiAnahtari'
 export const anahtarOku = () => localStorage.getItem(ANAHTAR) ?? ''
-export const anahtarKaydet = (yeni: string) => localStorage.setItem(ANAHTAR, yeni.trim())
-export const anahtarSil = () => localStorage.removeItem(ANAHTAR)
+export function anahtarKaydet(yeni: string) {
+  localStorage.setItem(ANAHTAR, yeni.trim())
+  izleyenler.forEach((haberVer) => haberVer())
+}
+export function anahtarSil() {
+  localStorage.removeItem(ANAHTAR)
+  izleyenler.forEach((haberVer) => haberVer())
+}
+
+// Anahtar değişince haber almak isteyen ekranlar. Dönen fonksiyon izlemeyi bırakır.
+const izleyenler = new Set<() => void>()
+export function anahtariIzle(haberVer: () => void) {
+  izleyenler.add(haberVer)
+  return () => { izleyenler.delete(haberVer) }
+}
 
 // Sırayla denenir: ilki en hafif ve hızlı olan. Biri yoğunsa sıradakine geçilir.
 const MODELLER = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-3.6-flash', 'gemini-3.8-flash']
@@ -129,7 +142,7 @@ export async function asistanaSor(gecmis: Mesaj[]): Promise<Cevap> {
       const hata = await sonuc.text()
       // Anahtar yanlışsa öbür modeli denemek işe yaramaz
       if (hata.includes('API_KEY_INVALID') || sonuc.status === 401) {
-        throw new AsistanHatasi('Anahtar çalışmadı. Yeni aldıysan bir dakika bekle, olmazsa sağ üstten silip yeniden gir.')
+        throw new AsistanHatasi('Anahtar çalışmadı. Yeni aldıysan bir dakika bekle, olmazsa Ayarlar\'daki Gizlilik bölümünden silip yeniden gir.')
       }
       olanlar.push(`${model} ${sonuc.status}`)
     } catch (e) {
@@ -143,7 +156,7 @@ export async function asistanaSor(gecmis: Mesaj[]): Promise<Cevap> {
 function hataYazisi(olanlar: string[]) {
   const hepsi = (son: string) => olanlar.every((o) => o.endsWith(son))
   if (hepsi('bağlanamadı')) return 'Google\'a ulaşılamadı. İnternetini kontrol et.'
-  if (hepsi('403')) return 'Google bu anahtara izin vermedi. Sağ üstten silip yeni bir anahtar gir.'
+  if (hepsi('403')) return 'Google bu anahtara izin vermedi. Ayarlar\'daki Gizlilik bölümünden silip yeni bir anahtar gir.'
   if (hepsi('429')) return 'Ücretsiz sınır doldu. Biraz bekle ya da yarın dene.'
   return 'Dört model de cevap veremedi. Birazdan tekrar dene.'
 }
