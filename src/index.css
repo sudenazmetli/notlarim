@@ -88,6 +88,9 @@ dialog { width: min(420px, calc(100vw - 32px)); margin: max(24px, 8vh) auto auto
 dialog::backdrop { background: rgb(3 8 22 / 0.7); }
 
 /* Modüller */
+.hazirlar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.hazirlar p { width: 100%; margin: 0; }
+.hazirlar button { background: none; border: 1px dashed var(--kenar); color: var(--yazi); font-weight: 400; padding: 8px 14px; }
 .moduller { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .moduller button { background: var(--kart); color: var(--yazi); min-height: 92px; padding: 14px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; border-radius: 16px; }
 .moduller strong { font-size: 19px; overflow-wrap: anywhere; max-width: 100%; }

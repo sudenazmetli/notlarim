@@ -7,12 +7,17 @@ import { db, modulEkle, sirayiKaydet } from './db'
 
 const BASILI_TUTMA = 350 // milisaniye
 
+// Dokununca eklenen hazır modüller. Kendiliğinden açılmazlar, isteyen seçer.
+const HAZIRLAR = ['Filmler', 'Diziler', 'Kitaplar', 'Alınacaklar', 'Gezilecek yerler', 'Yemek tarifleri', 'Yapılacaklar', 'Hediye fikirleri']
+const kucuk = (ad: string) => ad.trim().toLocaleLowerCase('tr-TR')
+
 export default function Moduller({ ac, formAcik, setFormAcik }: {
   ac: (id: number) => void
   formAcik: boolean // + tuşuna basıldı mı?
   setFormAcik: (acik: boolean) => void
 }) {
   const [ad, setAd] = useState('')
+  const [secilen, setSecilen] = useState<string[]>([]) // hazırlardan az önce eklenenler
   const [sira, setSira] = useState<number[]>([]) // sürükleyince oluşan yeni sıra (modül numaraları)
   const [tutulan, setTutulan] = useState<number | null>(null) // şu an sürüklenen modül
   const moduller = useLiveQuery(() => db.moduller.orderBy('sira').toArray())
@@ -46,6 +51,17 @@ export default function Moduller({ ac, formAcik, setFormAcik }: {
     setAd('')
     setFormAcik(false)
   }
+
+  function hazirEkle(hazir: string) {
+    setSecilen([...secilen, hazir])
+    modulEkle(hazir)
+  }
+
+  // Zaten olanları önerme: "Film" modülü varsa "Filmler" çıkmaz
+  const oneriler = HAZIRLAR.filter((h) => !secilen.includes(h) &&
+    !moduller?.some((m) => m.ad.trim() !== '' && (kucuk(h).startsWith(kucuk(m.ad)) || kucuk(m.ad).startsWith(kucuk(h)))))
+  // Liste boşken ya da + açıkken görünür. Birini seçince kapanmaz ki başkasını da seçebilsin.
+  const onerilerAcik = moduller !== undefined && oneriler.length > 0 && (formAcik || moduller.length === 0 || secilen.length > 0)
 
   // Modülün altında yazan kısa bilgi
   function durum(modulId: number) {
@@ -126,7 +142,12 @@ export default function Moduller({ ac, formAcik, setFormAcik }: {
           <button>Ekle</button>
         </form>
       )}
-      {moduller?.length === 0 && !formAcik && <p>Burası boş. + tuşuna basıp ilk modülünü ekle.</p>}
+      {onerilerAcik && (
+        <div className="hazirlar">
+          <p>{formAcik ? 'Ya da hazır olanlardan seç:' : 'Hazır olanlardan seç ya da + ile kendininkini ekle:'}</p>
+          {oneriler.map((h) => <button key={h} type="button" onClick={() => hazirEkle(h)}>+ {h}</button>)}
+        </div>
+      )}
 
       <div
         ref={kutu}
