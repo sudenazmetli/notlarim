@@ -30,7 +30,7 @@ export default function Asistan() {
   const pencere = useRef<HTMLDialogElement>(null)
   const son = useRef<HTMLDivElement>(null)
   const sayac = useRef(0)
-  const ses = useSesKaydi((wav) => gonder('', wav), setHata)
+  const ses = useSesKaydi((wav) => gonder(yazi.trim(), wav), setHata)
 
   const bekleyen = satirlar.flatMap((s) => s.kartlar).filter((k) => k.durum === 'bekliyor')
 
@@ -94,14 +94,12 @@ export default function Asistan() {
   async function gonder(metin: string, wav?: Blob) {
     if (mesgul) return
     setHata('')
-    const gonderilen = wav ? null : foto // ses gönderirken seçili fotoğraf bekler
+    const gonderilen = foto
     if (metin === '' && !wav && !gonderilen) return
     setMesgul(true)
-    if (!wav) { // kutuyu hemen boşalt, gönderildiği belli olsun
-      setYazi('')
-      setFoto(null)
-    }
-    const benimSatir = satirEkle({ kimden: 'ben', yazi: wav ? '🎤 …' : metin, foto: gonderilen ?? undefined, kartlar: [] })
+    setYazi('') // kutuyu hemen boşalt, gönderildiği belli olsun
+    setFoto(null)
+    const benimSatir = satirEkle({ kimden: 'ben', yazi: wav ? `${metin} 🎤 …`.trim() : metin, foto: gonderilen ?? undefined, kartlar: [] })
     try {
       if (!wav && !gonderilen && bekleyen.length > 0 && ONAY.test(metin.toLocaleLowerCase('tr-TR'))) {
         await kaydet(bekleyen)
@@ -117,7 +115,7 @@ export default function Asistan() {
       const yeniGecmis = [...gecmis, mesaj].slice(-(HATIRLANAN - 1)) // tek sayı: hep kullanıcının mesajıyla başlar
       const c = await asistanaSor(yeniGecmis)
       setGecmis([...yeniGecmis, c.ham])
-      if (wav) setSatirlar((eski) => eski.map((s) => (s.id === benimSatir ? { ...s, yazi: `🎤 ${c.duydugum || 'Ses kaydı'}` } : s)))
+      if (wav) setSatirlar((eski) => eski.map((s) => (s.id === benimSatir ? { ...s, yazi: `${metin} 🎤 ${c.duydugum || 'Ses kaydı'}`.trim() } : s)))
 
       // Sesli "ekle" dedin. Fotoğraftaki bir yazı onay sayılmasın diye fotoğraflı mesajda kabul etmeyiz.
       if (c.onay && !gonderilen && bekleyen.length > 0) {
@@ -133,10 +131,8 @@ export default function Asistan() {
       })
     } catch (e) {
       setSatirlar((eski) => eski.filter((s) => s.id !== benimSatir)) // gönderilemeyeni kutuya geri koy
-      if (!wav) {
-        setYazi((yeni) => yeni || metin)
-        setFoto((yeni) => yeni ?? gonderilen)
-      }
+      setYazi((yeni) => yeni || metin)
+      setFoto((yeni) => yeni ?? gonderilen)
       setHata(e instanceof AsistanHatasi ? e.message : 'Bir şey ters gitti. Tekrar dene.')
     } finally {
       setMesgul(false)
@@ -200,7 +196,7 @@ export default function Asistan() {
           {foto && (
             <div className="yeni-foto">
               <Foto foto={foto} aciklama="Gönderilecek fotoğraf" />
-              <p>İstersen bir şey yaz, sonra gönder.</p>
+              <p>İstersen bir şey yaz ya da mikrofona basıp söyle.</p>
               <button className="sade" onClick={() => setFoto(null)}>Vazgeç</button>
             </div>
           )}
@@ -214,16 +210,13 @@ export default function Asistan() {
             <form onSubmit={yaziGonder}>
               <FotoSec ad="Fotoğraf seç" secildi={setFoto} hataVer={setHata} />
               <input aria-label="Asistana yaz" placeholder="Söyle ya da yaz" value={yazi} onChange={(e) => setYazi(e.target.value)} />
-              {yazi.trim() === '' && !foto ? (
-                <button type="button" className="simge" aria-label="Konuş" disabled={mesgul} onClick={() => { setHata(''); ses.basla() }}>
-                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <rect x="9" y="3" width="6" height="11" rx="3" />
-                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                  </svg>
-                </button>
-              ) : (
-                <button className="simge" aria-label="Gönder" disabled={mesgul}>↑</button>
-              )}
+              <button type="button" className="simge" aria-label="Konuş" disabled={mesgul} onClick={() => { setHata(''); ses.basla() }}>
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                </svg>
+              </button>
+              {(yazi.trim() !== '' || foto) && <button className="simge" aria-label="Gönder" disabled={mesgul}>↑</button>}
             </form>
           )}
         </>
