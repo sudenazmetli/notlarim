@@ -9,6 +9,22 @@ type YaziFoto = { maddeId: number; foto: string } // yedekte fotoğraf yazı ola
 
 const SON_YEDEK = 'sonYedek' // son yedeğin tarihini bu adla saklıyoruz
 
+const SIKLIK = 'yedekSikligi' // kaç günde bir hatırlatılacağı
+const ERTELENDI = 'yedekErtelendi' // "Sonra"ya basılan gün
+
+export type Siklik = 1 | 7 // her gün ya da haftada bir
+
+// Seçilen sıklık. İlk açılışta henüz seçilmediği için null.
+export function yedekSikligi(): Siklik | null {
+  const kayitli = localStorage.getItem(SIKLIK)
+  return kayitli === '1' ? 1 : kayitli === '7' ? 7 : null
+}
+export const siklikSec = (siklik: Siklik) => localStorage.setItem(SIKLIK, String(siklik))
+
+// "Sonra"ya basınca o gün bir daha sorma
+export const hatirlatmayiErtele = () => localStorage.setItem(ERTELENDI, bugun())
+export const hatirlatmaErtelendi = () => localStorage.getItem(ERTELENDI) === bugun()
+
 export const sonYedekTarihi = () => localStorage.getItem(SON_YEDEK)
 
 // Son yedekten bu yana kaç gün geçti? Hiç yedek yoksa null.
@@ -17,10 +33,10 @@ export function yedektenBeriGun() {
   return son && Math.round((tariheCevir(bugun()).getTime() - tariheCevir(son).getTime()) / 86400000)
 }
 
-// Hiç yedek yoksa ya da üstünden 7 gün geçtiyse hatırlatırız
+// Hiç yedek yoksa ya da seçilen süre dolduysa hatırlatırız
 export function yedekGecikti() {
   const gun = yedektenBeriGun()
-  return typeof gun !== 'number' || gun >= 7
+  return typeof gun !== 'number' || gun >= (yedekSikligi() ?? 7)
 }
 
 // Bütün kayıtları tek bir dosyaya yazar

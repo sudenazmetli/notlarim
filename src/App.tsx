@@ -1,14 +1,16 @@
 // UYGULAMANIN ANA PARÇASI
 // Hangi ekranın görüneceğine karar verir: ana ekran, bir modülün içi ya da ayarlar.
-import { useState } from 'react'
+import { useReducer, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
 import { bugun, haftaninBasi } from './tarih'
-import { yedekGecikti } from './yedek'
+import { hatirlatmaErtelendi, siklikSec, yedekGecikti, yedekSikligi } from './yedek'
 import AltBolum, { type Sekme } from './AltBolum'
 import Ayarlar from './Ayarlar'
 import HaftaTakvimi from './HaftaTakvimi'
+import IlkAcilis from './IlkAcilis'
 import ModulSayfasi from './ModulSayfasi'
+import YedekHatirlatma from './YedekHatirlatma'
 
 // iPhone'da Safari'nin içinde miyiz, yoksa ana ekrandan mı açıldık?
 const iphoneSafari =
@@ -23,6 +25,7 @@ export default function App() {
   const [seciliGun, setSeciliGun] = useState(bugun) // takvimde en son basılan gün, Notum bu günü gösterir
   const [pazartesi, setPazartesi] = useState(() => haftaninBasi(bugun())) // takvimde görünen haftanın ilk günü
   const [sekme, setSekme] = useState<Sekme>('hafizam')
+  const [, yenidenCiz] = useReducer((n: number) => n + 1, 0) // yedek bilgisi değişince ekranı tazeler
   const kayitVar = useLiveQuery(
     async () => (await db.maddeler.count()) + (await db.planlar.count()) + (await db.notlar.count()) + (await db.dersler.count()) > 0,
   )
@@ -35,6 +38,13 @@ export default function App() {
 
   const anaEkran = () => setEkran('ana')
 
+  // İlk açılış. Safari'de sormayız, çünkü asıl uygulama ana ekrandan açılacak.
+  if (!iphoneSafari && yedekSikligi() === null) {
+    return <main><IlkAcilis secildi={(siklik) => { siklikSec(siklik); yenidenCiz() }} /></main>
+  }
+
+  const yedekZamani = !!kayitVar && yedekGecikti()
+
   if (ekran === 'ayarlar') return <main><Ayarlar geri={anaEkran} /></main>
   if (ekran !== 'ana') return <main><ModulSayfasi modulId={ekran} geri={anaEkran} /></main>
 
@@ -46,6 +56,7 @@ export default function App() {
           Safari'de yazdıkların ana ekrandaki uygulamaya geçmez.
         </p>
       )}
+      {yedekZamani && !hatirlatmaErtelendi() && <YedekHatirlatma kapat={yenidenCiz} />}
       <HaftaTakvimi
         seciliGun={seciliGun}
         gunSec={gunSec}
@@ -54,7 +65,7 @@ export default function App() {
         acikGun={acikGun}
         setAcikGun={setAcikGun}
         ayarlariAc={() => setEkran('ayarlar')}
-        yedekUyarisi={!!kayitVar && yedekGecikti()}
+        yedekUyarisi={yedekZamani}
       />
       <AltBolum sekme={sekme} setSekme={setSekme} gun={seciliGun} gunSec={gunSec} modulAc={setEkran} />
     </main>

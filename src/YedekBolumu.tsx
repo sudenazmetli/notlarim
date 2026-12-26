@@ -2,33 +2,16 @@
 import { useState, type ChangeEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
-import { geriYukle, yedekGecikti, yedekHazirla, yedekOku, yedekPaylas, yedektenBeriGun } from './yedek'
+import SiklikSec from './SiklikSec'
+import { useYedekAl } from './useYedekAl'
+import { geriYukle, siklikSec, yedekGecikti, yedekOku, yedekSikligi, yedektenBeriGun, type Siklik } from './yedek'
 
 export default function YedekBolumu() {
   const [gecen, setGecen] = useState(yedektenBeriGun) // son yedekten beri geçen gün
-  const [mesaj, setMesaj] = useState('')
-  const [hazir, setHazir] = useState<File | null>(null) // hazırlandı ama henüz paylaşılmadı
+  const [siklik, setSiklik] = useState(yedekSikligi)
+  const { al, calisiyor, hazir, mesaj, setMesaj } = useYedekAl(() => setGecen(yedektenBeriGun()))
   const [bekleyen, setBekleyen] = useState<Awaited<ReturnType<typeof yedekOku>> | null>(null)
   const kayitSayisi = useLiveQuery(async () => (await db.maddeler.count()) + (await db.planlar.count()) + (await db.notlar.count()) + (await db.dersler.count()))
-
-  async function al() {
-    let dosya = hazir
-    try {
-      if (!dosya) {
-        setMesaj('Yedek hazırlanıyor...')
-        dosya = await yedekHazirla()
-      }
-      await yedekPaylas(dosya)
-      setHazir(null)
-      setGecen(yedektenBeriGun())
-      setMesaj('Yedek hazırlandı.')
-    } catch (hata) {
-      // Fotoğraf çoksa hazırlık uzar ve iPhone paylaş menüsü için yeni bir dokunuş ister
-      const dokunusGerek = hata instanceof DOMException && hata.name === 'NotAllowedError'
-      setHazir(dokunusGerek ? dosya : null)
-      setMesaj(dokunusGerek ? 'Yedek hazır. Kaydetmek için bir kez daha bas.' : 'Yedek alınmadı.')
-    }
-  }
 
   async function dosyaSecildi(e: ChangeEvent<HTMLInputElement>) {
     const dosya = e.target.files?.[0]
@@ -40,6 +23,11 @@ export default function YedekBolumu() {
     } catch {
       setMesaj('Bu dosya okunamadı. Notların değişmedi.')
     }
+  }
+
+  function siklikDegistir(yeni: Siklik) {
+    siklikSec(yeni)
+    setSiklik(yeni)
   }
 
   async function onayla() {
@@ -59,7 +47,7 @@ export default function YedekBolumu() {
         {gecen === null ? 'Henüz yedek almadın.' : gecen === 0 ? 'Son yedek bugün alındı.' : `Son yedek ${gecen} gün önce alındı.`}
       </p>
       <div className="yan-yana">
-        <button onClick={al}>{hazir ? 'Yedeği kaydet' : 'Yedek al'}</button>
+        <button disabled={calisiyor} onClick={al}>{hazir ? 'Yedeği kaydet' : 'Yedek al'}</button>
         <label className="dugme">
           Geri yükle
           <input type="file" accept=".json,application/json" onChange={dosyaSecildi} />
@@ -73,6 +61,8 @@ export default function YedekBolumu() {
         </div>
       )}
       <p role="status">{mesaj}</p>
+      <h3>Hatırlatma</h3>
+      <SiklikSec secili={siklik} sec={siklikDegistir} />
     </section>
   )
 }

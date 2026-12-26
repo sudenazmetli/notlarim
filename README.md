@@ -25,5 +25,7 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler yalnız ciha
 | `src/Ayarlar.tsx` | Ayarlar sayfası |
 | `src/tema.ts`, `src/TemaBolumu.tsx` | Renk teması |
 | `src/fotoIslemleri.ts`, `src/Foto.tsx` | Fotoğraf küçültme ve gösterme |
-| `src/YedekBolumu.tsx` | Yedek düğmeleri |
+| `src/YedekBolumu.tsx`, `src/SiklikSec.tsx` | Ayarlar'daki yedek bölümü |
+| `src/useYedekAl.ts`, `src/YedekHatirlatma.tsx` | Yedek alma ve ana ekrandaki hatırlatma |
+| `src/IlkAcilis.tsx` | İlk açılışta yedeği anlatan ekran |
 | `public/sw.js` | İnternetsiz çalışma |
