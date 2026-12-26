@@ -5,7 +5,7 @@ import { db } from './db'
 import { fotoyuYaziyaCevir } from './fotoIslemleri'
 import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, mesajHazirla, type Mesaj } from './gemini'
 import { oneriEkle, oneriYazisi, type Oneri } from './oneri'
-import { useSesKaydi } from './useSesKaydi'
+import { useKonusma } from './useKonusma'
 import AnahtarGir from './AnahtarGir'
 import Foto from './Foto'
 import FotoSec from './FotoSec'
@@ -30,7 +30,11 @@ export default function Asistan() {
   const pencere = useRef<HTMLDialogElement>(null)
   const son = useRef<HTMLDivElement>(null)
   const sayac = useRef(0)
-  const ses = useSesKaydi((wav) => gonder(yazi.trim(), wav), setHata)
+  const ses = useKonusma({
+    yaziGeldi: (metin) => gonder(`${yazi} ${metin}`.trim()),
+    sesGeldi: (wav) => gonder(yazi.trim(), wav),
+    hataVer: setHata,
+  })
 
   const bekleyen = satirlar.flatMap((s) => s.kartlar).filter((k) => k.durum === 'bekliyor')
 
@@ -200,9 +204,9 @@ export default function Asistan() {
               <button className="sade" onClick={() => setFoto(null)}>Vazgeç</button>
             </div>
           )}
-          {ses.kaydediyor ? (
+          {ses.acik ? (
             <div className="dinliyor">
-              <p role="status">Dinliyorum...</p>
+              <p role="status">{ses.duyulan || 'Dinliyorum...'}</p>
               <button className="sade" onClick={ses.vazgec}>Vazgeç</button>
               <button onClick={ses.bitir}>Bitti, gönder</button>
             </div>

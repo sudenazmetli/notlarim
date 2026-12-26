@@ -31,5 +31,6 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda duru
 | `src/Asistan.tsx`, `src/AnahtarGir.tsx` | Sağ alttaki asistan ve anahtar ekranı |
 | `src/gemini.ts` | Gemini API bağlantısı |
 | `src/oneri.ts` | Asistanın önerilerini kontrol etme ve kaydetme |
+| `src/useKonusma.ts` | Konuşmayı telefonun yazıya çevirmesi, olmazsa ses kaydı |
 | `src/useSesKaydi.ts` | Ses kaydı |
 | `public/sw.js` | İnternetsiz çalışma |

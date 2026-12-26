@@ -27,7 +27,7 @@ export default function AnahtarGir({ tamam }: { tamam: () => void }) {
       <p>Anahtar yalnız bu telefonda durur, yedeğe girmez. Kimseyle paylaşma.</p>
       <p className="hatirlat">
         Ücretsiz kullanımda Google, asistana gönderdiğin yazı, ses ve fotoğrafları ürünlerini geliştirmek için kullanır,
-        insanlar da görebilir. Kimlik, sağlık gibi özel şeyler gönderme. 18 yaşından büyük olman gerekir.
+        insanlar da görebilir. Kimlik, sağlık gibi özel şeyler gönderme. Konuşmanı yazıya telefonun çevirir, bunun için sesini kendi sunucusuna gönderebilir. 18 yaşından büyük olman gerekir.
       </p>
     </div>
   )

@@ -190,6 +190,7 @@ li input:not([type]) { flex: 1; width: 0; min-width: 0; } /* düzenlerken satır
 .oneri .tamam { color: var(--vurgu); font-weight: 600; }
 .simge { flex: none; width: 48px; padding: 0; display: grid; place-items: center; font-size: 22px; }
 .dinliyor { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.dinliyor p { flex: 1; margin: 0; color: #ffd98a; }
+.dinliyor p { flex: 1; margin: 0; color: #ffd98a; max-height: 30vh; overflow-y: auto; }
+.dinliyor button { flex: none; }
 
 @media (prefers-reduced-motion: reduce) { .serit { transition: none !important; } }
