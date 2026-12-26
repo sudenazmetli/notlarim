@@ -1,15 +1,20 @@
 // DERS EKLEME VE DÜZENLEME PENCERESİ
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { db, type Ders } from './db'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, uygunDonem, type Ders } from './db'
 import { GUNLER } from './oneri'
+import { haftaninGunu } from './tarih'
 
 // ders null ise yeni ders eklenir
-export default function DersFormu({ ders, ilkGun, kapat }: { ders: Ders | null; ilkGun: number; kapat: () => void }) {
+export default function DersFormu({ ders, tarih, kapat }: { ders: Ders | null; tarih: string; kapat: () => void }) {
   const [ad, setAd] = useState(ders?.ad ?? '')
-  const [gun, setGun] = useState(ders?.gun ?? ilkGun)
+  const [gun, setGun] = useState(ders?.gun ?? haftaninGunu(tarih))
   const [baslangic, setBaslangic] = useState(ders?.baslangic ?? '')
   const [bitis, setBitis] = useState(ders?.bitis ?? '')
   const [yer, setYer] = useState(ders?.yer ?? '')
+  const [secilenDonem, setSecilenDonem] = useState<number | null | undefined>(ders ? ders.donemId ?? null : undefined) // undefined: henüz dokunulmadı
+  const donemler = useLiveQuery(() => db.donemler.orderBy('baslangic').toArray()) ?? []
+  const donemId = secilenDonem === undefined ? uygunDonem(donemler, tarih)?.id : secilenDonem ?? undefined
   const [hata, setHata] = useState('')
   const pencere = useRef<HTMLDialogElement>(null)
 
@@ -21,7 +26,7 @@ export default function DersFormu({ ders, ilkGun, kapat }: { ders: Ders | null; 
     e.preventDefault()
     if (ad.trim() === '') return
     if (bitis && bitis <= baslangic) return setHata('Bitiş saati başlangıçtan sonra olmalı.')
-    const yeni = { ad: ad.trim(), gun, baslangic, bitis, yer: yer.trim() }
+    const yeni = { ad: ad.trim(), gun, baslangic, bitis, yer: yer.trim(), donemId }
     if (ders) await db.dersler.update(ders.id, yeni)
     else await db.dersler.add(yeni)
     kapat()
@@ -55,6 +60,14 @@ export default function DersFormu({ ders, ilkGun, kapat }: { ders: Ders | null; 
         <label>Yer (istersen)
           <input placeholder="Sınıf ya da lab" value={yer} onChange={(e) => setYer(e.target.value)} />
         </label>
+        {donemler.length > 0 && (
+          <label>Dönem
+            <select value={donemId ?? ''} onChange={(e) => setSecilenDonem(e.target.value === '' ? null : Number(e.target.value))}>
+              {donemler.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+              <option value="">Her zaman</option>
+            </select>
+          </label>
+        )}
         {hata && <p role="alert" className="hatirlat">{hata}</p>}
         <button>Kaydet</button>
         <div className="yan-yana">

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { db } from './db'
 import { fotoyuYaziyaCevir } from './fotoIslemleri'
-import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, mesajHazirla, type Mesaj } from './gemini'
+import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, baglantiVar, mesajHazirla, type Mesaj } from './gemini'
 import { oneriEkle, oneriYazisi, type Oneri } from './oneri'
 import { useKonusma } from './useKonusma'
 import AnahtarGir from './AnahtarGir'
@@ -127,8 +127,8 @@ export default function Asistan() {
       setGecmis([...yeniGecmis, c.ham])
       if (wav) setSatirlar((eski) => eski.map((s) => (s.id === benimSatir ? { ...s, yazi: `${metin} 🎤 ${c.duydugum || 'Ses kaydı'}`.trim() } : s)))
 
-      // Sesli "ekle" dedin. Fotoğraftaki bir yazı onay sayılmasın diye fotoğraflı mesajda kabul etmeyiz.
-      if (c.onay && !gonderilen && bekleyen.length > 0) {
+      // Sesli "ekle" dedin. Fotoğraftaki ya da sayfadaki bir yazı onay sayılmasın diye onlarda kabul etmeyiz.
+      if (c.onay && !gonderilen && !baglantiVar(metin) && bekleyen.length > 0) {
         await kaydet(bekleyen)
         return
       }

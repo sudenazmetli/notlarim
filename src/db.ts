@@ -9,7 +9,8 @@ export type Modul = { id: number; ad: string; sira: number } // sira: ekrandaki 
 export type Madde = { id: number; modulId: number; yazi: string; bitti: boolean; eklendi?: string } // eklendi: 'YYYY-AA-GG', eski maddelerde yok
 export type Plan = { id: number; baslik: string; tarih: string; saat: string } // tarih: "2026-12-28", saat: "14:30" ya da ""
 export type Not = { tarih: string; yazi: string } // her günün tek notu olur, bu yüzden numara yerine tarihi kullanırız
-export type Ders = { id: number; ad: string; gun: number; baslangic: string; bitis: string; yer: string } // gun: 0 pazartesi ... 6 pazar
+export type Ders = { id: number; ad: string; gun: number; baslangic: string; bitis: string; yer: string; donemId?: number } // gun: 0 pazartesi ... 6 pazar. donemId yoksa her hafta görünür
+export type Aralik = { id: number; ad: string; baslangic: string; bitis: string } // iki tarih arası: dönem ya da ders olmayan günler
 export type FotoKaydi = { maddeId: number; foto: Blob } // Blob: dosyanın kendisi
 
 class NotDb extends Dexie {
@@ -20,6 +21,8 @@ class NotDb extends Dexie {
   notlar!: Table<Not, string>
   dersler!: Table<Ders, number, Omit<Ders, 'id'>>
   fotolar!: Table<FotoKaydi, number>
+  donemler!: Table<Aralik, number, Omit<Aralik, 'id'>>
+  dersYok!: Table<Aralik, number, Omit<Aralik, 'id'>>
 
   constructor() {
     super('notlarim')
@@ -40,6 +43,8 @@ class NotDb extends Dexie {
     // 4. sürüm: fotoğraflar. Ayrı tabloda dururlar ki maddeleri listelerken
     // bütün fotoğrafları okumak gerekmesin.
     this.version(4).stores({ fotolar: 'maddeId' })
+    // 5. sürüm: dönemler ve ders olmayan günler
+    this.version(5).stores({ donemler: '++id, baslangic', dersYok: '++id, baslangic' })
   }
 }
 
@@ -87,5 +92,29 @@ export function modulSil(id: number) {
     await db.fotolar.bulkDelete(await db.maddeler.where({ modulId: id }).primaryKeys())
     await db.maddeler.where({ modulId: id }).delete()
     await db.moduller.delete(id)
+  })
+}
+
+// O günün dönemi. Dönem dışındaysa sıradaki dönem, o da yoksa undefined.
+export function uygunDonem(donemler: Aralik[], tarih: string) {
+  return donemler
+    .filter((d) => d.bitis >= tarih)
+    .sort((a, b) => a.baslangic.localeCompare(b.baslangic))[0]
+}
+
+// Yeni dönem şu anki ya da sıradaki dönemse, henüz dönemi olmayan dersleri ona bağlar
+export function donemEkle(donem: Omit<Aralik, 'id'>) {
+  return db.transaction('rw', db.donemler, db.dersler, async () => {
+    const id = await db.donemler.add(donem)
+    if (uygunDonem(await db.donemler.toArray(), bugun())?.id !== id) return
+    await db.dersler.filter((d) => d.donemId === undefined).modify({ donemId: id })
+  })
+}
+
+// Dönemi içindeki derslerle birlikte siler
+export function donemSil(id: number) {
+  return db.transaction('rw', db.donemler, db.dersler, async () => {
+    await db.dersler.filter((d) => d.donemId === id).delete()
+    await db.donemler.delete(id)
   })
 }

@@ -1,8 +1,8 @@
 // ASİSTANIN ÖNERİLERİ
 // Asistan veritabanına kendisi yazmaz, yalnız öneri verir.
 // Sen "Ekle" deyince buradaki oneriEkle fonksiyonu kaydeder.
-import { db, maddeEkle, modulEkle } from './db'
-import { bicimle, tariheCevir, yaziyaCevir } from './tarih'
+import { db, donemEkle, maddeEkle, modulEkle, uygunDonem } from './db'
+import { bicimle, bugun, tariheCevir, yaziyaCevir } from './tarih'
 
 export const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 
@@ -11,6 +11,7 @@ export type Oneri =
   | { tur: 'madde'; modul: string; yazi: string }
   | { tur: 'ders'; ad: string; gun: number; baslangic: string; bitis: string; yer: string }
   | { tur: 'not'; tarih: string; yazi: string }
+  | { tur: 'donem' | 'dersYok'; ad: string; baslangic: string; bitis: string }
 
 const tarihMi = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x) && yaziyaCevir(tariheCevir(x)) === x // 31 Şubat gibi günleri eler
 const saatMi = (x: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)
@@ -38,6 +39,12 @@ export function oneriyeCevir(ham: unknown): Oneri | null {
       if (gun === -1 || !saatMi(saat)) return null
       return { tur: 'ders', ad: baslik, gun, baslangic: saat, bitis: saatMi(bitis) && bitis > saat ? bitis : '', yer: al('yer') }
     }
+    case 'donem':
+    case 'dersYok': {
+      const tur = al('tur') as 'donem' | 'dersYok'
+      const sonTarih = al('sonTarih') || (tur === 'dersYok' ? tarih : '') // tek günlük tatil olabilir
+      return tarihMi(tarih) && tarihMi(sonTarih) && sonTarih >= tarih ? { tur, ad: baslik, baslangic: tarih, bitis: sonTarih } : null
+    }
     case 'not':
       return tarihMi(tarih) ? { tur: 'not', tarih, yazi: baslik } : null
     default:
@@ -48,10 +55,13 @@ export function oneriyeCevir(ham: unknown): Oneri | null {
 // Kartta görünecek yazılar: nereye, ne
 export function oneriYazisi(o: Oneri): { yer: string; ne: string } {
   const uzun = (tarih: string) => bicimle(tarih, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' })
+  const kisa = (tarih: string) => bicimle(tarih, { day: 'numeric', month: 'long', year: 'numeric' })
   switch (o.tur) {
     case 'plan': return { yer: `Takvim · ${uzun(o.tarih)}${o.saat && ` · ${o.saat}`}`, ne: o.baslik }
     case 'madde': return { yer: `Hafızam · ${o.modul}`, ne: o.yazi }
     case 'ders': return { yer: `Derslerim · ${GUNLER[o.gun]} ${o.baslangic}${o.bitis && ` – ${o.bitis}`}`, ne: o.yer ? `${o.ad} (${o.yer})` : o.ad }
+    case 'donem': return { yer: `Dönem · ${kisa(o.baslangic)} – ${kisa(o.bitis)}`, ne: o.ad }
+    case 'dersYok': return { yer: `Ders yok · ${o.baslangic === o.bitis ? '' : `${kisa(o.baslangic)} – `}${kisa(o.bitis)}`, ne: o.ad }
     case 'not': return { yer: `Notum · ${uzun(o.tarih)}`, ne: o.yazi }
   }
 }
@@ -64,7 +74,16 @@ export async function oneriEkle(o: Oneri) {
       await db.planlar.add({ baslik: o.baslik, tarih: o.tarih, saat: o.saat })
       break
     case 'ders':
-      await db.dersler.add({ ad: o.ad, gun: o.gun, baslangic: o.baslangic, bitis: o.bitis, yer: o.yer })
+      await db.dersler.add({
+        ad: o.ad, gun: o.gun, baslangic: o.baslangic, bitis: o.bitis, yer: o.yer,
+        donemId: uygunDonem(await db.donemler.toArray(), bugun())?.id,
+      })
+      break
+    case 'donem':
+      await donemEkle({ ad: o.ad, baslangic: o.baslangic, bitis: o.bitis })
+      break
+    case 'dersYok':
+      await db.dersYok.add({ ad: o.ad, baslangic: o.baslangic, bitis: o.bitis })
       break
     case 'not':
       // Günün notu varsa silmeyiz, altına ekleriz

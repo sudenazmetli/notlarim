@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Ders, type Plan } from './db'
-import { bicimle, bugun, gunEkle, haftaninBasi, haftaninGunleri, haftaninGunu } from './tarih'
+import { bicimle, bugun, gunEkle, haftaninBasi, haftaninGunleri } from './tarih'
+import { useDersGunleri } from './dersGunleri'
 import { useKaydirma } from './useKaydirma'
 import DersFormu from './DersFormu'
 import PlanFormu, { type PlanTaslagi } from './PlanFormu'
@@ -94,7 +95,7 @@ export default function HaftaTakvimi({ pazartesi, setPazartesi, seciliGun, gunSe
         <button className="sade" onClick={() => setPazartesi(haftaninBasi(bugunku))}>Bu haftaya dön</button>
       )}
       {taslak && <PlanFormu taslak={taslak} kapat={() => setTaslak(null)} />}
-      {ders && <DersFormu ders={ders} ilkGun={ders.gun} kapat={() => setDers(null)} />}
+      {ders && <DersFormu ders={ders} tarih={seciliGun} kapat={() => setDers(null)} />}
     </section>
   )
 }
@@ -121,13 +122,13 @@ function Hafta({ pazartesi, bugunku, seciliGun, acikGun, gunBas, yeniPlan, planA
     () => db.planlar.where('tarih').between(pazartesi, gunEkle(pazartesi, 6), true, true).toArray(),
     [pazartesi],
   )
-  const dersler = useLiveQuery(() => db.dersler.toArray())
+  const gunuBul = useDersGunleri()
 
   return haftaninGunleri(pazartesi).map((gun) => {
     const isler = (planlar ?? []).filter((p) => p.tarih === gun).sort(saateGore)
     const ilk = isler[0] // kapalıyken yalnız bu görünür
-    // Dersler her hafta tekrar eder, bu yüzden haftanın gününe göre seçilir. Yalnız gün açılınca görünür.
-    const gununDersleri = (dersler ?? []).filter((d) => d.gun === haftaninGunu(gun))
+    // Dersler yalnız gün açılınca görünür, tatilin adı hep görünür
+    const { tatil, dersler: gununDersleri } = gunuBul(gun)
     const acilir = isler.length + gununDersleri.length > 0
     const acik = gun === acikGun && acilir
     // Dersler ve planlar aynı listede, saat sırasıyla
@@ -143,7 +144,7 @@ function Hafta({ pazartesi, bugunku, seciliGun, acikGun, gunBas, yeniPlan, planA
           {/* Güne basınca o gün seçilir ve işleri altında listelenir */}
           <button
             className="gun-ozet"
-            aria-label={`${uzunAd}, ${isler.length} iş, ${gununDersleri.length} ders`}
+            aria-label={`${uzunAd}, ${tatil && `${tatil}, `}${isler.length} iş, ${gununDersleri.length} ders`}
             aria-expanded={acilir ? acik : undefined}
             aria-current={gun === seciliGun ? 'date' : undefined}
             onClick={() => gunBas(gun)}
@@ -153,7 +154,10 @@ function Hafta({ pazartesi, bugunku, seciliGun, acikGun, gunBas, yeniPlan, planA
               <span>{gun === bugunku ? 'Bugün' : bicimle(gun, { weekday: 'short' })}</span>
             </span>
             <span className="sayi">{isler.length > 0 && <b>{isler.length}</b>}</span>
-            {ilk && !acik && <span className="ilk-is">{ilk.saat && <b>{ilk.saat}</b>} {ilk.baslik}</span>}
+            <span className="gun-yazisi">
+              {tatil && <span className="tatil">{tatil}</span>}
+              {ilk && !acik && <span className="ilk-is">{ilk.saat && <b>{ilk.saat}</b>} {ilk.baslik}</span>}
+            </span>
           </button>
           <button className="arti" aria-label={`${uzunAd} için plan ekle`} onClick={() => yeniPlan(gun)}>+</button>
         </div>

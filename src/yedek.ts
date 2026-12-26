@@ -1,10 +1,10 @@
 // YEDEK ALMA VE GERİ YÜKLEME
 // Yedek, bütün tabloların tek bir JSON dosyasına yazılmış hâlidir.
-import { db, type Ders, type FotoKaydi, type Madde, type Modul, type Not, type Plan } from './db'
+import { db, type Aralik, type Ders, type FotoKaydi, type Madde, type Modul, type Not, type Plan } from './db'
 import { fotoyuYaziyaCevir, yaziyiFotoyaCevir } from './fotoIslemleri'
 import { bugun, tariheCevir } from './tarih'
 
-type Veri = { tarih?: string; moduller: Modul[]; maddeler: Madde[]; planlar: Plan[]; notlar: Not[]; dersler: Ders[]; fotolar: YaziFoto[] }
+type Veri = { tarih?: string; moduller: Modul[]; maddeler: Madde[]; planlar: Plan[]; notlar: Not[]; dersler: Ders[]; fotolar: YaziFoto[]; donemler: Aralik[]; dersYok: Aralik[] }
 type YaziFoto = { maddeId: number; foto: string } // yedekte fotoğraf yazı olarak durur
 
 const DOSYA_ADI = 'notlarim-yedek.json' // hep aynı ad: iPhone eskisinin yerine koymayı önerir
@@ -54,6 +54,8 @@ export async function yedekHazirla() {
     notlar: await db.notlar.toArray(),
     dersler: await db.dersler.toArray(),
     fotolar,
+    donemler: await db.donemler.toArray(),
+    dersYok: await db.dersYok.toArray(),
   }
   return new File([JSON.stringify(veri)], DOSYA_ADI, { type: 'application/json' })
 }
@@ -84,15 +86,16 @@ function gecerliMi(v: Veri) {
       (m.eklendi === undefined || /^\d{4}-\d{2}-\d{2}$/.test(m.eklendi))) &&
     v.planlar.every((p) => sayi(p.id) && metin(p.baslik) && /^\d{4}-\d{2}-\d{2}$/.test(p.tarih) && metin(p.saat)) &&
     v.notlar.every((n) => /^\d{4}-\d{2}-\d{2}$/.test(n.tarih) && metin(n.yazi)) &&
-    v.dersler.every((d) => sayi(d.id) && sayi(d.gun) && [d.ad, d.baslangic, d.bitis, d.yer].every(metin)) &&
+    v.dersler.every((d) => sayi(d.id) && sayi(d.gun) && [d.ad, d.baslangic, d.bitis, d.yer].every(metin) && (d.donemId === undefined || sayi(d.donemId))) &&
+    [...v.donemler, ...v.dersYok].every((a) => sayi(a.id) && metin(a.ad) && [a.baslangic, a.bitis].every((t) => /^\d{4}-\d{2}-\d{2}$/.test(t))) &&
     v.fotolar.every((f) => sayi(f.maddeId) && metin(f.foto) && f.foto.startsWith('data:image/'))
   )
 }
 
 // Dosyayı okur. Bozuksa hata verir ve mevcut notlara dokunmaz.
 export async function yedekOku(dosya: File) {
-  // Eski yedeklerde not, ders ve fotoğraf yoktu, o durumda boş liste sayılır
-  const veri: Veri = { notlar: [], dersler: [], fotolar: [], ...JSON.parse(await dosya.text()) }
+  // Eski yedeklerde not, ders, fotoğraf ve dönem yoktu, o durumda boş liste sayılır
+  const veri: Veri = { notlar: [], dersler: [], fotolar: [], donemler: [], dersYok: [], ...JSON.parse(await dosya.text()) }
   if (!gecerliMi(veri)) throw new Error('Bu dosya bir Notlarım yedeği değil')
   const fotolar: FotoKaydi[] = []
   for (const f of veri.fotolar) fotolar.push({ maddeId: f.maddeId, foto: await yaziyiFotoyaCevir(f.foto) })
@@ -110,5 +113,7 @@ export function geriYukle(veri: Awaited<ReturnType<typeof yedekOku>>) {
     await db.notlar.bulkPut(veri.notlar)
     await db.dersler.bulkPut(veri.dersler)
     await db.fotolar.bulkPut(veri.fotolar)
+    await db.donemler.bulkPut(veri.donemler)
+    await db.dersYok.bulkPut(veri.dersYok)
   })
 }
