@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { db } from './db'
 import { fotoyuYaziyaCevir } from './fotoIslemleri'
 import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, baglantiVar, mesajHazirla, type Mesaj } from './gemini'
+import { istegiAnla, listele } from './listele'
 import { oneriEkle, oneriYazisi, type Oneri } from './oneri'
 import { useKonusma } from './useKonusma'
 import AnahtarGir from './AnahtarGir'
@@ -115,11 +116,18 @@ export default function Asistan() {
         await kaydet(bekleyen)
         return
       }
+      const moduller = (await db.moduller.orderBy('sira').toArray()).map((m) => m.ad)
+      // "Yarın neyim var?" gibi basit soruların cevabı telefonda, internet gerekmez
+      const istek = wav || gonderilen ? null : istegiAnla(metin, moduller)
+      if (istek) {
+        satirEkle({ kimden: 'asistan', yazi: await listele(istek), kartlar: [] })
+        return
+      }
       const mesaj = mesajHazirla({
         metin,
         ses: wav && await base64(wav),
         foto: gonderilen ? await base64(gonderilen) : undefined,
-        moduller: (await db.moduller.orderBy('sira').toArray()).map((m) => m.ad),
+        moduller,
         bekleyen: bekleyen.map((k) => k.oneri),
       })
       const yeniGecmis = [...gecmis, mesaj].slice(-(HATIRLANAN - 1)) // tek sayı: hep kullanıcının mesajıyla başlar
@@ -130,6 +138,10 @@ export default function Asistan() {
       // Sesli "ekle" dedin. Fotoğraftaki ya da sayfadaki bir yazı onay sayılmasın diye onlarda kabul etmeyiz.
       if (c.onay && !gonderilen && !baglantiVar(metin) && bekleyen.length > 0) {
         await kaydet(bekleyen)
+        return
+      }
+      if (c.istek && c.oneriler.length === 0) {
+        satirEkle({ kimden: 'asistan', yazi: await listele(c.istek), kartlar: [] })
         return
       }
       if (c.oneriler.length > 0) durumDegistir(bekleyen, 'gecildi') // yeni liste eskisinin yerine geçer
@@ -191,7 +203,7 @@ export default function Asistan() {
         <>
           <div className="sohbet" aria-live="polite">
             {satirlar.length === 0 && (
-              <p>Mikrofona basıp söyle, yaz ya da ilan fotoğrafı at. Örneğin: "Yarın 3'te dişçi var, alınacaklara süt ekle."</p>
+              <p>Mikrofona basıp söyle, yaz ya da ilan fotoğrafı at. Örneğin: "Yarın 3'te dişçi var, alınacaklara süt ekle." Kayıtlarını da sorabilirsin: "Yarın neyim var?"</p>
             )}
             {satirlar.map((s) => (
               <div key={s.id} className={`satir ${s.kimden}`}>

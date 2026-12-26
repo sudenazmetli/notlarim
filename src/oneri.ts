@@ -13,7 +13,7 @@ export type Oneri =
   | { tur: 'not'; tarih: string; yazi: string }
   | { tur: 'donem' | 'dersYok'; ad: string; baslangic: string; bitis: string }
 
-const tarihMi = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x) && yaziyaCevir(tariheCevir(x)) === x // 31 Şubat gibi günleri eler
+export const tarihMi = (x: string) => /^\d{4}-\d{2}-\d{2}$/.test(x) && yaziyaCevir(tariheCevir(x)) === x // 31 Şubat gibi günleri eler
 const saatMi = (x: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)
 
 // Yapay zekâ yanlış ya da eksik bilgi verebilir. Kontrol eder, uygun değilse null döner.

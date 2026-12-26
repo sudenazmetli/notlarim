@@ -34,6 +34,7 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda duru
 | `src/DersFormu.tsx` | Ders ekleme ve düzenleme penceresi |
 | `src/Asistan.tsx`, `src/AnahtarGir.tsx` | Sağ alttaki asistan ve anahtar ekranı |
 | `src/gemini.ts` | Gemini API bağlantısı |
+| `src/listele.ts` | "Yarın neyim var?" gibi sorulara telefondaki kayıtlardan cevap |
 | `src/oneri.ts` | Asistanın önerilerini kontrol etme ve kaydetme |
 | `src/useKonusma.ts` | Konuşmayı telefonun yazıya çevirmesi, olmazsa ses kaydı |
 | `src/useSesKaydi.ts` | Ses kaydı |
