@@ -21,6 +21,18 @@ type Pencere = { SpeechRecognition?: new () => Tanima; webkitSpeechRecognition?:
 const Araci = (window as Pencere).SpeechRecognition ?? (window as Pencere).webkitSpeechRecognition
 let calismadi = false // bu telefonda çalışmadığını görünce bir daha denemeyiz (uygulama kapanana kadar)
 
+// Android aynı cümleyi uzadıkça baştan gönderebiliyor: "yarın", "yarın üçte", "yarın üçte dişçi".
+// Yeni parça öncekiyle başlıyorsa onun uzamış hâlidir, yanına eklemek yerine yerine koyarız.
+function birlestir(parcalar: string[]) {
+  const sonuc: string[] = []
+  for (const parca of parcalar) {
+    const onceki = sonuc[sonuc.length - 1]
+    if (onceki && parca.toLocaleLowerCase('tr-TR').startsWith(onceki.toLocaleLowerCase('tr-TR'))) sonuc.pop()
+    if (parca !== '') sonuc.push(parca)
+  }
+  return sonuc.join(' ')
+}
+
 export function useKonusma({ yaziGeldi, sesGeldi, hataVer }: {
   yaziGeldi: (metin: string) => void
   sesGeldi: (wav: Blob) => void
@@ -57,7 +69,7 @@ export function useKonusma({ yaziGeldi, sesGeldi, hataVer }: {
     t.continuous = true // cümle arasında durunca kapanmasın
     t.interimResults = true // konuşurken yazıyı göster
     t.onresult = (e) => {
-      metin = Array.from(e.results, (r) => r[0].transcript.trim()).join(' ').trim()
+      metin = birlestir(Array.from(e.results, (r) => r[0].transcript.trim()))
       setDuyulan(metin)
     }
     t.onerror = (e) => {

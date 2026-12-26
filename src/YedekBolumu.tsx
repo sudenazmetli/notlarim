@@ -51,7 +51,7 @@ export default function YedekBolumu() {
         <button disabled={calisiyor} onClick={al}>{hazir ? 'Yedeği kaydet' : 'Yedek al'}</button>
         <label className="dugme">
           Geri yükle
-          <input type="file" accept=".json,application/json" onChange={dosyaSecildi} />
+          <input type="file" accept=".json,.txt,application/json,text/plain" onChange={dosyaSecildi} />
         </label>
       </div>
       {bekleyen && (

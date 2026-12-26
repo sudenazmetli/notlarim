@@ -1,6 +1,7 @@
 // NASIL KULLANILIR? Sağa sola kaydırılan tanıtım kartları.
 // Hem ilk açılışta hem Ayarlar'da görünür. Yeni bir özellik gelince KARTLAR'a eklemek yeter.
 import { useRef, useState } from 'react'
+import { ANDROID } from './cihaz'
 
 const KARTLAR = [
   {
@@ -35,8 +36,10 @@ const KARTLAR = [
   },
   {
     ad: 'Yedek',
-    yazi: 'Yazdıkların yalnız bu telefonda durur, arada yedek al. Tavsiyem iCloud Drive\'a kaydetmen: telefonun değişince aynı Apple hesabıyla girer, "Geri yükle" ile dosyanı seçersin.',
-    ornek: ['Yedek al › Dosyalara Kaydet › iCloud Drive'],
+    yazi: 'Yazdıkların yalnız bu telefonda durur, arada yedek al. ' + (ANDROID
+      ? 'Tavsiyem Google Drive\'a kaydetmen: telefonun değişince aynı Google hesabıyla girer, "Geri yükle" ile dosyanı seçersin.'
+      : 'Tavsiyem iCloud Drive\'a kaydetmen: telefonun değişince aynı Apple hesabıyla girer, "Geri yükle" ile dosyanı seçersin.'),
+    ornek: [ANDROID ? 'Yedek al › Drive › Kaydet' : 'Yedek al › Dosyalara Kaydet › iCloud Drive'],
   },
   {
     ad: 'Ayarlar',

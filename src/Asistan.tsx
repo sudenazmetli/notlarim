@@ -7,6 +7,7 @@ import { asistanaSor, AsistanHatasi, baglantiVar, mesajHazirla, type Mesaj } fro
 import { istegiAnla, listele } from './listele'
 import { oneriEkle, oneriYazisi, type Oneri } from './oneri'
 import { useKonusma } from './useKonusma'
+import { IPHONE } from './cihaz'
 import AnahtarGir from './AnahtarGir'
 import { useAnahtarVar } from './useAnahtarVar'
 import Foto from './Foto'
@@ -16,9 +17,6 @@ type Kart = { oneri: Oneri; durum: 'bekliyor' | 'eklendi' | 'gecildi' }
 type Satir = { id: number; kimden: 'ben' | 'asistan'; yazi: string; foto?: Blob; kartlar: Kart[] }
 
 const ONAY = /^(ekle|evet|olur|tamam|hepsini ekle|evet ekle)[.!]*$/ // bunlar için yapay zekâya sormaya gerek yok
-// iPhone ana ekran uygulamalarında mikrofon iznini hatırlamıyor, her açılışta soruyor.
-// Bu yüzden iPhone'da klavyeyi açarız, konuşmayı klavyenin mikrofonu yazar: izin gerekmez.
-const IPHONE = /iPhone|iPad/.test(navigator.userAgent)
 const HATIRLANAN = 8 // asistana gönderilen son mesaj sayısı
 
 const base64 = async (dosya: Blob) => (await fotoyuYaziyaCevir(dosya)).split(',')[1]
@@ -164,6 +162,8 @@ export default function Asistan() {
 
   function konus() {
     setHata('')
+    // iPhone ana ekran uygulamalarında mikrofon iznini hatırlamıyor, her açılışta soruyor.
+    // Bu yüzden iPhone'da klavyeyi açarız, konuşmayı klavyenin mikrofonu yazar: izin gerekmez.
     if (!IPHONE) return ses.basla()
     kutu.current?.focus() // klavye açılır
     setIpucu(true)

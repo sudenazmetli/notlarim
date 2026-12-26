@@ -1,6 +1,6 @@
 # Notlarım
 
-Haftalık takvim ve serbest modüllerden oluşan, internetsiz de çalışan not uygulaması (PWA).
+Haftalık takvim ve serbest modüllerden oluşan, internetsiz de çalışan not uygulaması (PWA). iPhone ve Android'de aynı adresten kurulur: https://sudenazmetli.github.io/notlarim/
 React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda durur. İsteğe bağlı asistan, yalnız ona gönderilenleri Google Gemini'ye yollar; herkes kendi API anahtarını girer.
 
 - `npm install`: gerekli paketleri kurar
@@ -13,6 +13,9 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda duru
 | `src/tarih.ts` | Tarih hesapları |
 | `src/yedek.ts` | Yedek alma ve geri yükleme |
 | `src/App.tsx` | Hangi ekranın görüneceği |
+| `src/cihaz.ts` | iPhone mu, Android mi? |
+| `src/useEkran.ts` | Ekranlar arası geçiş ve geri tuşu |
+| `src/KurulumIpucu.tsx` | Ana ekrana nasıl ekleneceği |
 | `src/HaftaTakvimi.tsx` | Kaydırılan haftalık takvim |
 | `src/PlanFormu.tsx` | Plan ekleme ve düzenleme |
 | `src/useKaydirma.ts` | Sağa sola kaydırma (takvim ve notlar) |

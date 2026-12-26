@@ -20,7 +20,6 @@ export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; a
   const altlar = (moduller ?? []).filter((m) => m.ustId === modulId)
   // Maddelerin taşınabileceği yerler: ana modül ve bütün alt modülleri
   const aile = (moduller ?? []).filter((m) => m.id === (ust ?? modul)?.id || m.ustId === (ust ?? modul)?.id)
-  const cik = () => (ust ? ac(ust.id) : geri())
   const maddeler = useLiveQuery(() => db.maddeler.where({ modulId }).toArray(), [modulId])
 
   // Tamamlananlar listenin altına insin
@@ -41,12 +40,12 @@ export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; a
 
   async function moduluSil() {
     await modulSil(modulId)
-    cik()
+    geri()
   }
 
   return (
     <>
-      <button className="sade" onClick={cik}>‹ {ust ? ust.ad : 'Ana ekran'}</button>
+      <button className="sade" onClick={geri}>‹ {ust ? ust.ad : 'Ana ekran'}</button>
       <div className="modul-basligi">
         {modul && <ModulAdi modul={modul} />}
         {/* Alt modülün içinde bir daha alt modül olmaz */}

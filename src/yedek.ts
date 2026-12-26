@@ -1,5 +1,6 @@
 // YEDEK ALMA VE GERİ YÜKLEME
 // Yedek, bütün tabloların tek bir JSON dosyasına yazılmış hâlidir.
+import { ANDROID } from './cihaz'
 import { db, type Aralik, type Ders, type FotoKaydi, type Madde, type Modul, type Not, type Plan } from './db'
 import { fotoyuYaziyaCevir, yaziyiFotoyaCevir } from './fotoIslemleri'
 import { bugun, tariheCevir } from './tarih'
@@ -7,7 +8,10 @@ import { bugun, tariheCevir } from './tarih'
 type Veri = { tarih?: string; moduller: Modul[]; maddeler: Madde[]; planlar: Plan[]; notlar: Not[]; dersler: Ders[]; fotolar: YaziFoto[]; donemler: Aralik[]; dersYok: Aralik[] }
 type YaziFoto = { maddeId: number; foto: string } // yedekte fotoğraf yazı olarak durur
 
-const DOSYA_ADI = 'notlarim-yedek.json' // hep aynı ad: iPhone eskisinin yerine koymayı önerir
+// Hep aynı ad: iPhone eskisinin yerine koymayı önerir.
+// Android'in paylaş menüsü .json kabul etmiyor, orada aynı içerik .txt olarak kaydedilir.
+const DOSYA_ADI = ANDROID ? 'notlarim-yedek.txt' : 'notlarim-yedek.json'
+const DOSYA_TURU = ANDROID ? 'text/plain' : 'application/json'
 const SON_YEDEK = 'sonYedek' // son yedeğin tarihini bu adla saklıyoruz
 
 const SIKLIK = 'yedekSikligi' // kaç günde bir hatırlatılacağı
@@ -57,10 +61,10 @@ export async function yedekHazirla() {
     donemler: await db.donemler.toArray(),
     dersYok: await db.dersYok.toArray(),
   }
-  return new File([JSON.stringify(veri)], DOSYA_ADI, { type: 'application/json' })
+  return new File([JSON.stringify(veri)], DOSYA_ADI, { type: DOSYA_TURU })
 }
 
-// Paylaş menüsü varsa (iPhone) onu açar, yoksa dosyayı indirir
+// Paylaş menüsü varsa (telefonlar) onu açar, yoksa dosyayı indirir
 export async function yedekPaylas(dosya: File) {
   if (navigator.canShare?.({ files: [dosya] })) {
     await navigator.share({ files: [dosya] })
