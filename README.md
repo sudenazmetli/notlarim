@@ -1,7 +1,7 @@
 # Notlarım
 
 Haftalık takvim ve serbest modüllerden oluşan, internetsiz de çalışan not uygulaması (PWA).
-React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler yalnız cihazda durur.
+React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda durur. İsteğe bağlı asistan, yalnız ona gönderilenleri Google Gemini'ye yollar; herkes kendi API anahtarını girer.
 
 - `npm install`: gerekli paketleri kurar
 - `npm run dev`: bilgisayarda çalıştırır
@@ -28,4 +28,8 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler yalnız ciha
 | `src/YedekBolumu.tsx`, `src/SiklikSec.tsx` | Ayarlar'daki yedek bölümü |
 | `src/useYedekAl.ts`, `src/YedekHatirlatma.tsx` | Yedek alma ve ana ekrandaki hatırlatma |
 | `src/IlkAcilis.tsx` | İlk açılışta yedeği anlatan ekran |
+| `src/Asistan.tsx`, `src/AnahtarGir.tsx` | Sağ alttaki asistan ve anahtar ekranı |
+| `src/gemini.ts` | Gemini API bağlantısı |
+| `src/oneri.ts` | Asistanın önerilerini kontrol etme ve kaydetme |
+| `src/useSesKaydi.ts` | Ses kaydı |
 | `public/sw.js` | İnternetsiz çalışma |

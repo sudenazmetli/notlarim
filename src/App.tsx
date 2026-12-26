@@ -6,6 +6,7 @@ import { db } from './db'
 import { bugun, haftaninBasi } from './tarih'
 import { hatirlatmaErtelendi, siklikSec, yedekGecikti, yedekSikligi } from './yedek'
 import AltBolum, { type Sekme } from './AltBolum'
+import Asistan from './Asistan'
 import Ayarlar from './Ayarlar'
 import HaftaTakvimi from './HaftaTakvimi'
 import IlkAcilis from './IlkAcilis'
@@ -45,29 +46,34 @@ export default function App() {
 
   const yedekZamani = !!kayitVar && yedekGecikti()
 
-  if (ekran === 'ayarlar') return <main><Ayarlar geri={anaEkran} /></main>
-  if (ekran !== 'ana') return <main><ModulSayfasi modulId={ekran} geri={anaEkran} /></main>
-
   return (
-    <main>
-      {iphoneSafari && (
-        <p className="ipucu">
-          Not yazmadan önce Paylaş düğmesinden "Ana Ekrana Ekle"yi seç ve oradan aç.
-          Safari'de yazdıkların ana ekrandaki uygulamaya geçmez.
-        </p>
-      )}
-      {yedekZamani && !hatirlatmaErtelendi() && <YedekHatirlatma kapat={yenidenCiz} />}
-      <HaftaTakvimi
-        seciliGun={seciliGun}
-        gunSec={gunSec}
-        pazartesi={pazartesi}
-        setPazartesi={setPazartesi}
-        acikGun={acikGun}
-        setAcikGun={setAcikGun}
-        ayarlariAc={() => setEkran('ayarlar')}
-        yedekUyarisi={yedekZamani}
-      />
-      <AltBolum sekme={sekme} setSekme={setSekme} gun={seciliGun} gunSec={gunSec} modulAc={setEkran} />
-    </main>
+    <>
+      <main>
+        {ekran === 'ayarlar' ? <Ayarlar geri={anaEkran} /> : ekran !== 'ana' ? <ModulSayfasi modulId={ekran} geri={anaEkran} /> : (
+          <>
+            {iphoneSafari && (
+              <p className="ipucu">
+                Not yazmadan önce Paylaş düğmesinden "Ana Ekrana Ekle"yi seç ve oradan aç.
+                Safari'de yazdıkların ana ekrandaki uygulamaya geçmez.
+              </p>
+            )}
+            {yedekZamani && !hatirlatmaErtelendi() && <YedekHatirlatma kapat={yenidenCiz} />}
+            <HaftaTakvimi
+              seciliGun={seciliGun}
+              gunSec={gunSec}
+              pazartesi={pazartesi}
+              setPazartesi={setPazartesi}
+              acikGun={acikGun}
+              setAcikGun={setAcikGun}
+              ayarlariAc={() => setEkran('ayarlar')}
+              yedekUyarisi={yedekZamani}
+            />
+            <AltBolum sekme={sekme} setSekme={setSekme} gun={seciliGun} gunSec={gunSec} modulAc={setEkran} />
+          </>
+        )}
+      </main>
+      {/* Ekran değişse de aynı yerde kalır, sohbet kaybolmaz */}
+      <Asistan />
+    </>
   )
 }

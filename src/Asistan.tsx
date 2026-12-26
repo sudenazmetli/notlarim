@@ -1,0 +1,249 @@
+// ASİSTAN: sağ alttaki balon ve açılan sohbet
+// Konuş, yaz ya da fotoğraf at. Öneri kartı çıkar, "Ekle" deyince kaydedilir.
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { db } from './db'
+import { fotoyuYaziyaCevir } from './fotoIslemleri'
+import { anahtarOku, anahtarSil, asistanaSor, AsistanHatasi, mesajHazirla, type Mesaj } from './gemini'
+import { oneriEkle, oneriYazisi, type Oneri } from './oneri'
+import { useSesKaydi } from './useSesKaydi'
+import AnahtarGir from './AnahtarGir'
+import Foto from './Foto'
+import FotoSec from './FotoSec'
+
+type Kart = { oneri: Oneri; durum: 'bekliyor' | 'eklendi' | 'gecildi' }
+type Satir = { id: number; kimden: 'ben' | 'asistan'; yazi: string; foto?: Blob; kartlar: Kart[] }
+
+const ONAY = /^(ekle|evet|olur|tamam|hepsini ekle|evet ekle)[.!]*$/ // bunlar için yapay zekâya sormaya gerek yok
+const HATIRLANAN = 8 // asistana gönderilen son mesaj sayısı
+
+const base64 = async (dosya: Blob) => (await fotoyuYaziyaCevir(dosya)).split(',')[1]
+
+export default function Asistan() {
+  const [acik, setAcik] = useState(false)
+  const [anahtarVar, setAnahtarVar] = useState(() => anahtarOku() !== '')
+  const [satirlar, setSatirlar] = useState<Satir[]>([])
+  const [gecmis, setGecmis] = useState<Mesaj[]>([])
+  const [yazi, setYazi] = useState('')
+  const [foto, setFoto] = useState<Blob | null>(null)
+  const [mesgul, setMesgul] = useState(false)
+  const [hata, setHata] = useState('')
+  const pencere = useRef<HTMLDialogElement>(null)
+  const son = useRef<HTMLDivElement>(null)
+  const sayac = useRef(0)
+  const ses = useSesKaydi((wav) => gonder('', wav), setHata)
+
+  const bekleyen = satirlar.flatMap((s) => s.kartlar).filter((k) => k.durum === 'bekliyor')
+
+  useEffect(() => {
+    if (acik && !pencere.current?.open) pencere.current?.showModal()
+  }, [acik])
+
+  useEffect(() => {
+    son.current?.scrollIntoView({ block: 'end' })
+  }, [satirlar, mesgul, hata])
+
+  // iPhone klavyesi açılınca pencere görünen alana sığsın
+  useEffect(() => {
+    const alan = window.visualViewport
+    if (!acik || !alan) return
+    const ayarla = () => {
+      pencere.current?.style.setProperty('--boy', `${alan.height}px`)
+      pencere.current?.style.setProperty('--ust', `${alan.offsetTop}px`)
+    }
+    ayarla()
+    alan.addEventListener('resize', ayarla)
+    alan.addEventListener('scroll', ayarla)
+    return () => {
+      alan.removeEventListener('resize', ayarla)
+      alan.removeEventListener('scroll', ayarla)
+    }
+  }, [acik])
+
+  function satirEkle(satir: Omit<Satir, 'id'>) {
+    const id = ++sayac.current
+    setSatirlar((eski) => [...eski, { id, ...satir }])
+    return id
+  }
+
+  function durumDegistir(kartlar: Kart[], durum: Kart['durum']) {
+    setSatirlar((eski) => eski.map((s) => ({
+      ...s,
+      kartlar: s.kartlar.map((k) => (kartlar.includes(k) ? { ...k, durum } : k)),
+    })))
+  }
+
+  async function ekle(kartlar: Kart[]) {
+    if (mesgul) return
+    setMesgul(true)
+    await kaydet(kartlar)
+    setMesgul(false)
+  }
+
+  async function kaydet(kartlar: Kart[]) {
+    for (const kart of kartlar) {
+      try {
+        await oneriEkle(kart.oneri)
+        durumDegistir([kart], 'eklendi')
+      } catch {
+        setHata('Kaydedilemedi. Telefonda yer kalmamış olabilir.')
+        return
+      }
+    }
+  }
+
+  async function gonder(metin: string, wav?: Blob) {
+    if (mesgul) return
+    setHata('')
+    const gonderilen = wav ? null : foto // ses gönderirken seçili fotoğraf bekler
+    if (metin === '' && !wav && !gonderilen) return
+    setMesgul(true)
+    const benimSatir = satirEkle({ kimden: 'ben', yazi: wav ? '🎤 …' : metin, foto: gonderilen ?? undefined, kartlar: [] })
+    try {
+      if (!wav && !gonderilen && bekleyen.length > 0 && ONAY.test(metin.toLocaleLowerCase('tr-TR'))) {
+        setYazi('')
+        await kaydet(bekleyen)
+        return
+      }
+      const mesaj = mesajHazirla({
+        metin,
+        ses: wav && await base64(wav),
+        foto: gonderilen ? await base64(gonderilen) : undefined,
+        moduller: (await db.moduller.orderBy('sira').toArray()).map((m) => m.ad),
+        bekleyen: bekleyen.map((k) => k.oneri),
+      })
+      const yeniGecmis = [...gecmis, mesaj].slice(-(HATIRLANAN - 1)) // tek sayı: hep kullanıcının mesajıyla başlar
+      const c = await asistanaSor(yeniGecmis)
+      setGecmis([...yeniGecmis, c.ham])
+      if (wav) setSatirlar((eski) => eski.map((s) => (s.id === benimSatir ? { ...s, yazi: `🎤 ${c.duydugum || 'Ses kaydı'}` } : s)))
+      else {
+        setYazi('')
+        setFoto(null)
+      }
+
+      // Sesli "ekle" dedin. Fotoğraftaki bir yazı onay sayılmasın diye fotoğraflı mesajda kabul etmeyiz.
+      if (c.onay && !gonderilen && bekleyen.length > 0) {
+        await kaydet(bekleyen)
+        return
+      }
+      if (c.oneriler.length > 0) durumDegistir(bekleyen, 'gecildi') // yeni liste eskisinin yerine geçer
+      const eksik = c.elenen > 0 ? ' Bazılarında tarih ya da saat eksikti, onları almadım.' : ''
+      satirEkle({
+        kimden: 'asistan',
+        yazi: (c.cevap || (c.oneriler.length > 0 ? 'Ekleyeyim mi?' : 'Eklenecek bir şey bulamadım.')) + eksik,
+        kartlar: c.oneriler.map((oneri) => ({ oneri, durum: 'bekliyor' })),
+      })
+    } catch (e) {
+      setSatirlar((eski) => eski.filter((s) => s.id !== benimSatir)) // gönderilemeyen satırı geri al, yazın kutuda durur
+      setHata(e instanceof AsistanHatasi ? e.message : 'Bir şey ters gitti. Tekrar dene.')
+    } finally {
+      setMesgul(false)
+    }
+  }
+
+  function yaziGonder(e: FormEvent) {
+    e.preventDefault()
+    gonder(yazi.trim())
+  }
+
+  function kapat() {
+    ses.vazgec()
+    setAcik(false)
+  }
+
+  if (!acik) {
+    return (
+      <button className="balon" aria-label="Asistanı aç" onClick={() => setAcik(true)}>
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+          <path d="M4 5h16v11H11l-5 4v-4H4z" />
+          <path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" />
+        </svg>
+      </button>
+    )
+  }
+
+  return (
+    <dialog ref={pencere} className="asistan-pencere" onClose={kapat} aria-label="Asistan">
+      <header>
+        <h2>Asistan</h2>
+        {anahtarVar && (
+          <button className="sade" onClick={() => { anahtarSil(); setAnahtarVar(false); setHata('') }}>Anahtarı sil</button>
+        )}
+        <button className="ok" aria-label="Kapat" onClick={kapat}>×</button>
+      </header>
+
+      {!anahtarVar ? <AnahtarGir tamam={() => setAnahtarVar(true)} /> : (
+        <>
+          <div className="sohbet" aria-live="polite">
+            {satirlar.length === 0 && (
+              <p>Mikrofona basıp söyle, yaz ya da ilan fotoğrafı at. Örneğin: "Yarın 3'te dişçi var, alınacaklara süt ekle."</p>
+            )}
+            {satirlar.map((s) => (
+              <div key={s.id} className={`satir ${s.kimden}`}>
+                {s.foto && <Foto foto={s.foto} aciklama="Gönderdiğin fotoğraf" />}
+                {s.yazi && <p>{s.yazi}</p>}
+                {s.kartlar.map((k, i) => (
+                  <OneriKarti key={i} kart={k} mesgul={mesgul} ekle={() => ekle([k])} gec={() => durumDegistir([k], 'gecildi')} />
+                ))}
+                {s.kartlar.filter((k) => k.durum === 'bekliyor').length > 1 && (
+                  <button disabled={mesgul} onClick={() => ekle(s.kartlar.filter((k) => k.durum === 'bekliyor'))}>Hepsini ekle</button>
+                )}
+              </div>
+            ))}
+            {mesgul && <p role="status">Bakıyorum...</p>}
+            {hata && <p role="alert" className="hatirlat">{hata}</p>}
+            <div ref={son} />
+          </div>
+
+          {foto && (
+            <div className="yeni-foto">
+              <Foto foto={foto} aciklama="Gönderilecek fotoğraf" />
+              <p>İstersen bir şey yaz, sonra gönder.</p>
+              <button className="sade" onClick={() => setFoto(null)}>Vazgeç</button>
+            </div>
+          )}
+          {ses.kaydediyor ? (
+            <div className="dinliyor">
+              <p role="status">Dinliyorum...</p>
+              <button className="sade" onClick={ses.vazgec}>Vazgeç</button>
+              <button onClick={ses.bitir}>Bitti, gönder</button>
+            </div>
+          ) : (
+            <form onSubmit={yaziGonder}>
+              <FotoSec ad="Fotoğraf seç" secildi={setFoto} hataVer={setHata} />
+              <input aria-label="Asistana yaz" placeholder="Söyle ya da yaz" value={yazi} onChange={(e) => setYazi(e.target.value)} />
+              {yazi.trim() === '' && !foto ? (
+                <button type="button" className="simge" aria-label="Konuş" disabled={mesgul} onClick={() => { setHata(''); ses.basla() }}>
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                  </svg>
+                </button>
+              ) : (
+                <button className="simge" aria-label="Gönder" disabled={mesgul}>↑</button>
+              )}
+            </form>
+          )}
+        </>
+      )}
+    </dialog>
+  )
+}
+
+// "Şunu şuraya ekleyeyim mi?" kartı
+function OneriKarti({ kart, mesgul, ekle, gec }: { kart: Kart; mesgul: boolean; ekle: () => void; gec: () => void }) {
+  const { yer, ne } = oneriYazisi(kart.oneri)
+  return (
+    <div className="oneri">
+      <small>{yer}</small>
+      <strong>{ne}</strong>
+      {kart.durum === 'bekliyor' && (
+        <div className="yan-yana">
+          <button disabled={mesgul} onClick={ekle}>Ekle</button>
+          <button className="sade" disabled={mesgul} onClick={gec}>Vazgeç</button>
+        </div>
+      )}
+      {kart.durum === 'eklendi' && <small className="tamam">✓ Eklendi</small>}
+      {kart.durum === 'gecildi' && <small>Eklenmedi</small>}
+    </div>
+  )
+}

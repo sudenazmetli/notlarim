@@ -4,9 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Ders } from './db'
 import { haftaninGunu } from './tarih'
+import { GUNLER } from './oneri'
 import GunSayfalari from './GunSayfalari'
-
-const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
 
 export default function Dersler({ gun, gunSec, formAcik, setFormAcik }: {
   gun: string
