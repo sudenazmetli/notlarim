@@ -9,8 +9,9 @@ export const anahtarOku = () => localStorage.getItem(ANAHTAR) ?? ''
 export const anahtarKaydet = (yeni: string) => localStorage.setItem(ANAHTAR, yeni.trim())
 export const anahtarSil = () => localStorage.removeItem(ANAHTAR)
 
-const MODELLER = ['gemini-3.8-flash', 'gemini-helium'] // ilki yoğunsa ikincisi denenir
-const BEKLEME = 30_000 // bir modeli en çok 30 saniye bekle
+// Sırayla denenir: ilki en hafif ve hızlı olan. Biri yoğunsa sıradakine geçilir.
+const MODELLER = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-3.6-flash', 'gemini-3.8-flash']
+const BEKLEME = 20_000 // bir modeli en çok 20 saniye bekle
 const ADRES = 'https://generativelanguage.googleapis.com/v1beta/models/'
 
 // API'nin beklediği biçim. Bir mesaj, parçalardan oluşur: yazı, ses ya da fotoğraf.
@@ -100,33 +101,36 @@ export async function asistanaSor(gecmis: Mesaj[]): Promise<Cevap> {
     store: false,
   })
 
-  let sonuc: Response | undefined
+  const olanlar: string[] = [] // hangi modelde ne oldu, hata çıkarsa göstermek için
   for (const model of MODELLER) {
     try {
-      sonuc = await fetch(`${ADRES}${model}:generateContent`, {
+      const sonuc = await fetch(`${ADRES}${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': anahtarOku() },
         body: govde,
         signal: AbortSignal.timeout(BEKLEME),
       })
+      if (sonuc.ok) return cevabiOku(await sonuc.json())
+      const hata = await sonuc.text()
+      // Anahtar yanlışsa öbür modeli denemek işe yaramaz
+      if (hata.includes('API_KEY_INVALID') || sonuc.status === 401) {
+        throw new AsistanHatasi('Anahtar çalışmadı. Yeni aldıysan bir dakika bekle, olmazsa sağ üstten silip yeniden gir.')
+      }
+      olanlar.push(`${model} ${sonuc.status}`)
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'TimeoutError') continue // çok bekletti, öbür modeli dene
-      throw new AsistanHatasi('Asistana ulaşılamadı. İnternetini kontrol edip tekrar dene.')
+      if (e instanceof AsistanHatasi) throw e
+      olanlar.push(`${model} ${e instanceof DOMException && e.name === 'TimeoutError' ? 'geç kaldı' : 'bağlanamadı'}`)
     }
-    if (![404, 429, 500, 503].includes(sonuc.status)) break // bunlarda öbür modeli denemek işe yarar
   }
-  if (!sonuc) throw new AsistanHatasi('Gemini cevap vermedi. Birazdan tekrar dene.')
-  if (!sonuc.ok) throw new AsistanHatasi(await hataYazisi(sonuc))
-  return cevabiOku(await sonuc.json())
+  throw new AsistanHatasi(`${hataYazisi(olanlar)}\nAyrıntı: ${olanlar.join(', ')}`)
 }
 
-async function hataYazisi(sonuc: Response) {
-  const govde = await sonuc.text()
-  if (govde.includes('API_KEY_INVALID') || sonuc.status === 401) return 'Anahtar çalışmadı. Yeni aldıysan bir dakika bekle, olmazsa sağ üstten yeniden gir.'
-  if (sonuc.status === 403) return 'Google bu anahtara izin vermedi. Sağ üstten yeni bir anahtar gir.'
-  if (sonuc.status === 429) return 'Ücretsiz sınır doldu. Biraz bekle ya da yarın dene.'
-  if (sonuc.status >= 500) return 'Gemini şu an yoğun. Birazdan tekrar dene.'
-  return `Asistan cevap veremedi (hata ${sonuc.status}).`
+function hataYazisi(olanlar: string[]) {
+  const hepsi = (son: string) => olanlar.every((o) => o.endsWith(son))
+  if (hepsi('bağlanamadı')) return 'Google\'a ulaşılamadı. İnternetini kontrol et.'
+  if (hepsi('403')) return 'Google bu anahtara izin vermedi. Sağ üstten silip yeni bir anahtar gir.'
+  if (hepsi('429')) return 'Ücretsiz sınır doldu. Biraz bekle ya da yarın dene.'
+  return 'Dört model de cevap veremedi. Birazdan tekrar dene.'
 }
 
 function cevabiOku(veri: { candidates?: { content?: Mesaj; finishReason?: string }[] }): Cevap {

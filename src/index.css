@@ -179,6 +179,7 @@ li input:not([type]) { flex: 1; width: 0; min-width: 0; } /* düzenlerken satır
 .asistan-pencere .sohbet form { margin: 0 0 16px; }
 .asistan-pencere form button { flex: none; }
 .asistan-pencere a { color: var(--vurgu); }
+.sohbet .hatirlat { white-space: pre-line; overflow-wrap: anywhere; }
 .sohbet { flex: 1; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
 .satir { width: fit-content; max-width: 88%; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px; background: var(--kart); display: grid; gap: 10px; }
 .satir.ben { margin-left: auto; background: var(--bugun); }
