@@ -2,6 +2,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db'
+import { bicimle } from './tarih'
 import SiklikSec from './SiklikSec'
 import { useYedekAl } from './useYedekAl'
 import { geriYukle, siklikSec, yedekGecikti, yedekOku, yedekSikligi, yedektenBeriGun, type Siklik } from './yedek'
@@ -55,6 +56,7 @@ export default function YedekBolumu() {
       </div>
       {bekleyen && (
         <div className="uyari">
+          {bekleyen.tarih && <p><b>{bicimle(bekleyen.tarih, { day: 'numeric', month: 'long', year: 'numeric' })}</b> tarihli yedek.</p>}
           <p>Şimdiki notların silinip yedektekiler gelecek: {bekleyen.moduller.length} modül, {bekleyen.maddeler.length} madde, {bekleyen.planlar.length} plan, {bekleyen.notlar.length} not, {bekleyen.dersler.length} ders, {bekleyen.fotolar.length} fotoğraf.</p>
           <button className="tehlike" onClick={onayla}>Evet, geri yükle</button>
           <button className="sade" onClick={() => setBekleyen(null)}>Vazgeç</button>

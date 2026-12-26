@@ -11,6 +11,7 @@ export default function IlkAcilis({ secildi }: { secildi: (siklik: Siklik) => vo
         <li>Zamanı gelince ana ekranda <b>Yedek al</b> çıkar, ona bas.</li>
         <li>Açılan menüden <b>Dosyalara Kaydet</b>'i seç.</li>
         <li><b>iCloud Drive</b>'da bir klasör seç ve kaydet.</li>
+        <li>Sonrakilerde aynı klasörü seç, sorarsa <b>Değiştir</b>'e bas. Hep tek dosya kalır.</li>
       </ol>
       <h2>Ne sıklıkla hatırlatayım?</h2>
       <SiklikSec secili={null} sec={secildi} />

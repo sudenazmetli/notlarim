@@ -4,9 +4,10 @@ import { db, type Ders, type FotoKaydi, type Madde, type Modul, type Not, type P
 import { fotoyuYaziyaCevir, yaziyiFotoyaCevir } from './fotoIslemleri'
 import { bugun, tariheCevir } from './tarih'
 
-type Veri = { moduller: Modul[]; maddeler: Madde[]; planlar: Plan[]; notlar: Not[]; dersler: Ders[]; fotolar: YaziFoto[] }
+type Veri = { tarih?: string; moduller: Modul[]; maddeler: Madde[]; planlar: Plan[]; notlar: Not[]; dersler: Ders[]; fotolar: YaziFoto[] }
 type YaziFoto = { maddeId: number; foto: string } // yedekte fotoğraf yazı olarak durur
 
+const DOSYA_ADI = 'notlarim-yedek.json' // hep aynı ad: iPhone eskisinin yerine koymayı önerir
 const SON_YEDEK = 'sonYedek' // son yedeğin tarihini bu adla saklıyoruz
 
 const SIKLIK = 'yedekSikligi' // kaç günde bir hatırlatılacağı
@@ -46,6 +47,7 @@ export async function yedekHazirla() {
     fotolar.push({ maddeId: f.maddeId, foto: await fotoyuYaziyaCevir(f.foto) })
   }
   const veri: Veri = {
+    tarih: bugun(), // dosya adı sabit olduğu için tarih içinde durur
     moduller: await db.moduller.toArray(),
     maddeler: await db.maddeler.toArray(),
     planlar: await db.planlar.toArray(),
@@ -53,7 +55,7 @@ export async function yedekHazirla() {
     dersler: await db.dersler.toArray(),
     fotolar,
   }
-  return new File([JSON.stringify(veri)], `notlarim-${bugun()}.json`, { type: 'application/json' })
+  return new File([JSON.stringify(veri)], DOSYA_ADI, { type: 'application/json' })
 }
 
 // Paylaş menüsü varsa (iPhone) onu açar, yoksa dosyayı indirir
@@ -76,6 +78,7 @@ function gecerliMi(v: Veri) {
   const sayi = (x: unknown) => typeof x === 'number'
   const metin = (x: unknown) => typeof x === 'string'
   return (
+    (v.tarih === undefined || /^\d{4}-\d{2}-\d{2}$/.test(v.tarih)) &&
     v.moduller.every((m) => sayi(m.id) && metin(m.ad)) &&
     v.maddeler.every((m) => sayi(m.id) && sayi(m.modulId) && metin(m.yazi) && typeof m.bitti === 'boolean' &&
       (m.eklendi === undefined || /^\d{4}-\d{2}-\d{2}$/.test(m.eklendi))) &&
