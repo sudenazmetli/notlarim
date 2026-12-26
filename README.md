@@ -28,6 +28,7 @@ React, TypeScript, Vite ve Dexie (IndexedDB) ile yapıldı. Veriler cihazda duru
 | `src/YedekBolumu.tsx`, `src/SiklikSec.tsx` | Ayarlar'daki yedek bölümü |
 | `src/useYedekAl.ts`, `src/YedekHatirlatma.tsx` | Yedek alma ve ana ekrandaki hatırlatma |
 | `src/IlkAcilis.tsx` | İlk açılışta yedeği anlatan ekran |
+| `src/DersFormu.tsx` | Ders ekleme ve düzenleme penceresi |
 | `src/Asistan.tsx`, `src/AnahtarGir.tsx` | Sağ alttaki asistan ve anahtar ekranı |
 | `src/gemini.ts` | Gemini API bağlantısı |
 | `src/oneri.ts` | Asistanın önerilerini kontrol etme ve kaydetme |

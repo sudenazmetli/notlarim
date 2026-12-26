@@ -77,6 +77,8 @@ input[type='date'], input[type='time'] { appearance: none; -webkit-appearance: n
 .planlar { display: grid; gap: 6px; padding: 2px 12px 12px; }
 .plan { background: var(--zemin); color: var(--yazi); text-align: left; font-weight: 400; padding: 8px 12px; overflow-wrap: anywhere; }
 .arti { background: none; color: var(--vurgu); width: 44px; padding: 0; font-size: 26px; font-weight: 400; flex: none; }
+.plan-ders { border-left: 4px solid var(--vurgu); }
+.plan small { display: block; color: var(--soluk); font-size: 14px; }
 .bugun .arti { color: #fff; }
 
 /* Plan penceresi */
