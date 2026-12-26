@@ -47,7 +47,7 @@ export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; a
   return (
     <>
       <button className="sade" onClick={cik}>‹ {ust ? ust.ad : 'Ana ekran'}</button>
-      <h1>{modul?.ad}</h1>
+      {modul && <ModulAdi modul={modul} />}
       {/* Alt modülün içinde bir daha alt modül olmaz */}
       {modul && !ust && (
         <div className="altlar">
@@ -89,12 +89,51 @@ export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; a
   )
 }
 
+// Modülün adı. Dokununca yazı kutusuna döner; Enter'a, Tamam'a ya da başka yere basınca kaydedilir.
+function ModulAdi({ modul }: { modul: Modul }) {
+  const [duzenle, setDuzenle] = useState(false)
+  const kutu = useRef<HTMLInputElement>(null)
+
+  async function kaydet(yeni: string) {
+    if (yeni.trim() !== '') await db.moduller.update(modul.id, { ad: yeni.trim() }) // boşsa eski ad kalır
+    setDuzenle(false)
+  }
+
+  if (!duzenle) {
+    return (
+      <h1>
+        <button className="modul-adi" aria-label={`${modul.ad}: adını değiştir`} onClick={() => setDuzenle(true)}>
+          {modul.ad} <span aria-hidden="true">✎</span>
+        </button>
+      </h1>
+    )
+  }
+  return (
+    <form className="ad-duzenle" onSubmit={(e) => { e.preventDefault(); kaydet(kutu.current!.value) }}>
+      <input
+        ref={kutu}
+        autoFocus
+        aria-label="Modülün adı"
+        defaultValue={modul.ad}
+        onBlur={(e) => kaydet(e.target.value)}
+      />
+      <button className="sade">Tamam</button>
+    </form>
+  )
+}
+
 // Tek bir madde. ✓ tamamlandı diye işaretler, yazıya dokununca düzenleme, fotoğrafa dokununca büyük hâli açılır.
 function MaddeSatiri({ madde, aile, hataVer }: { madde: Madde; aile: Modul[]; hataVer: (hata: string) => void }) {
   const [duzenle, setDuzenle] = useState(false)
   const [buyuk, setBuyuk] = useState(false)
   const foto = useLiveQuery(() => db.fotolar.get(madde.id), [madde.id])?.foto
   const ad = madde.yazi || 'Fotoğraf' // yazısız maddeler için
+
+  // iPhone'da tuşa basmak kutudan çıkarmayabilir. Önce çıkarız ki yazı kaydedilsin (onBlur).
+  function tamam() {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    setDuzenle(false)
+  }
 
   const isaretle = () => db.maddeler.update(madde.id, { bitti: !madde.bitti })
 
@@ -139,7 +178,7 @@ function MaddeSatiri({ madde, aile, hataVer }: { madde: Madde; aile: Modul[]; ha
           />
           {/* Fotoğraf tuşu yalnız düzenlerken görünür */}
           {!foto && <FotoSec ad={`${ad} için fotoğraf ekle`} secildi={fotoEkle} hataVer={hataVer} />}
-          <button className="sade" onClick={() => setDuzenle(false)}>Tamam</button>
+          <button className="sade" onClick={tamam}>Tamam</button>
           {aile.length > 1 && (
             <label className="tasi">Yeri
               <select value={madde.modulId} onChange={(e) => db.maddeler.update(madde.id, { modulId: Number(e.target.value) })}>

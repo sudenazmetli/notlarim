@@ -91,6 +91,10 @@ dialog::backdrop { background: rgb(3 8 22 / 0.7); }
 .hazirlar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .hazirlar p { width: 100%; margin: 0; }
 .hazirlar button { background: none; border: 1px dashed var(--kenar); color: var(--yazi); font-weight: 400; padding: 8px 14px; }
+.modul-adi { background: none; color: inherit; font: inherit; text-align: left; padding: 0; overflow-wrap: anywhere; }
+.modul-adi span { color: var(--soluk); font-size: 20px; font-weight: 400; }
+.ad-duzenle { display: flex; gap: 8px; margin-bottom: 12px; }
+.ad-duzenle input { flex: 1; min-width: 0; }
 .altlar { margin-bottom: 12px; }
 .altlar .moduller button { min-height: 76px; }
 .tasi { width: 100%; display: flex; align-items: center; gap: 10px; color: var(--soluk); font-size: 15px; }
