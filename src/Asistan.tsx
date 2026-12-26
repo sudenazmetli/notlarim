@@ -97,10 +97,13 @@ export default function Asistan() {
     const gonderilen = wav ? null : foto // ses gönderirken seçili fotoğraf bekler
     if (metin === '' && !wav && !gonderilen) return
     setMesgul(true)
+    if (!wav) { // kutuyu hemen boşalt, gönderildiği belli olsun
+      setYazi('')
+      setFoto(null)
+    }
     const benimSatir = satirEkle({ kimden: 'ben', yazi: wav ? '🎤 …' : metin, foto: gonderilen ?? undefined, kartlar: [] })
     try {
       if (!wav && !gonderilen && bekleyen.length > 0 && ONAY.test(metin.toLocaleLowerCase('tr-TR'))) {
-        setYazi('')
         await kaydet(bekleyen)
         return
       }
@@ -115,10 +118,6 @@ export default function Asistan() {
       const c = await asistanaSor(yeniGecmis)
       setGecmis([...yeniGecmis, c.ham])
       if (wav) setSatirlar((eski) => eski.map((s) => (s.id === benimSatir ? { ...s, yazi: `🎤 ${c.duydugum || 'Ses kaydı'}` } : s)))
-      else {
-        setYazi('')
-        setFoto(null)
-      }
 
       // Sesli "ekle" dedin. Fotoğraftaki bir yazı onay sayılmasın diye fotoğraflı mesajda kabul etmeyiz.
       if (c.onay && !gonderilen && bekleyen.length > 0) {
@@ -133,7 +132,11 @@ export default function Asistan() {
         kartlar: c.oneriler.map((oneri) => ({ oneri, durum: 'bekliyor' })),
       })
     } catch (e) {
-      setSatirlar((eski) => eski.filter((s) => s.id !== benimSatir)) // gönderilemeyen satırı geri al, yazın kutuda durur
+      setSatirlar((eski) => eski.filter((s) => s.id !== benimSatir)) // gönderilemeyeni kutuya geri koy
+      if (!wav) {
+        setYazi((yeni) => yeni || metin)
+        setFoto((yeni) => yeni ?? gonderilen)
+      }
       setHata(e instanceof AsistanHatasi ? e.message : 'Bir şey ters gitti. Tekrar dene.')
     } finally {
       setMesgul(false)
@@ -189,7 +192,7 @@ export default function Asistan() {
                 )}
               </div>
             ))}
-            {mesgul && <p role="status">Bakıyorum...</p>}
+            {mesgul && <p role="status">Bakıyorum, yarım dakika sürebilir...</p>}
             {hata && <p role="alert" className="hatirlat">{hata}</p>}
             <div ref={son} />
           </div>
