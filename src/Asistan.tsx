@@ -14,6 +14,9 @@ type Kart = { oneri: Oneri; durum: 'bekliyor' | 'eklendi' | 'gecildi' }
 type Satir = { id: number; kimden: 'ben' | 'asistan'; yazi: string; foto?: Blob; kartlar: Kart[] }
 
 const ONAY = /^(ekle|evet|olur|tamam|hepsini ekle|evet ekle)[.!]*$/ // bunlar için yapay zekâya sormaya gerek yok
+// iPhone ana ekran uygulamalarında mikrofon iznini hatırlamıyor, her açılışta soruyor.
+// Bu yüzden iPhone'da klavyeyi açarız, konuşmayı klavyenin mikrofonu yazar: izin gerekmez.
+const IPHONE = /iPhone|iPad/.test(navigator.userAgent)
 const HATIRLANAN = 8 // asistana gönderilen son mesaj sayısı
 
 const base64 = async (dosya: Blob) => (await fotoyuYaziyaCevir(dosya)).split(',')[1]
@@ -27,7 +30,9 @@ export default function Asistan() {
   const [foto, setFoto] = useState<Blob | null>(null)
   const [mesgul, setMesgul] = useState(false)
   const [hata, setHata] = useState('')
+  const [ipucu, setIpucu] = useState(false) // "klavyedeki mikrofona bas" yazısı
   const pencere = useRef<HTMLDialogElement>(null)
+  const kutu = useRef<HTMLInputElement>(null)
   const son = useRef<HTMLDivElement>(null)
   const sayac = useRef(0)
   const ses = useKonusma({
@@ -101,6 +106,7 @@ export default function Asistan() {
     const gonderilen = foto
     if (metin === '' && !wav && !gonderilen) return
     setMesgul(true)
+    setIpucu(false)
     setYazi('') // kutuyu hemen boşalt, gönderildiği belli olsun
     setFoto(null)
     const benimSatir = satirEkle({ kimden: 'ben', yazi: wav ? `${metin} 🎤 …`.trim() : metin, foto: gonderilen ?? undefined, kartlar: [] })
@@ -141,6 +147,13 @@ export default function Asistan() {
     } finally {
       setMesgul(false)
     }
+  }
+
+  function konus() {
+    setHata('')
+    if (!IPHONE) return ses.basla()
+    kutu.current?.focus() // klavye açılır
+    setIpucu(true)
   }
 
   function yaziGonder(e: FormEvent) {
@@ -204,6 +217,7 @@ export default function Asistan() {
               <button className="sade" onClick={() => setFoto(null)}>Vazgeç</button>
             </div>
           )}
+          {ipucu && <p role="status" className="hatirlat ipucu-konus">Klavyenin sağ altındaki mikrofona bas ve konuş, sonra ↑ ile gönder.</p>}
           {ses.acik ? (
             <div className="dinliyor">
               <p role="status">{ses.duyulan || 'Dinliyorum...'}</p>
@@ -213,8 +227,8 @@ export default function Asistan() {
           ) : (
             <form onSubmit={yaziGonder}>
               <FotoSec ad="Fotoğraf seç" secildi={setFoto} hataVer={setHata} />
-              <input aria-label="Asistana yaz" placeholder="Söyle ya da yaz" value={yazi} onChange={(e) => setYazi(e.target.value)} />
-              <button type="button" className="simge" aria-label="Konuş" disabled={mesgul} onClick={() => { setHata(''); ses.basla() }}>
+              <input ref={kutu} onBlur={() => setIpucu(false)} aria-label="Asistana yaz" placeholder="Söyle ya da yaz" value={yazi} onChange={(e) => setYazi(e.target.value)} />
+              <button type="button" className="simge" aria-label="Konuş" disabled={mesgul} onClick={konus}>
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <rect x="9" y="3" width="6" height="11" rx="3" />
                   <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
