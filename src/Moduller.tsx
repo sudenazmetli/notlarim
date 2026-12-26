@@ -182,7 +182,8 @@ export default function Moduller({ ust, ac, formAcik, setFormAcik }: {
           </button>
         ))}
       </div>
-      {liste.length > 1 && <p className="kucuk">Yerini değiştirmek için basılı tutup sürükle.</p>}
+      {/* Alt modüllerde de sürüklenir ama ipucunu bir yerde göstermek yeter */}
+      {!ust && liste.length > 1 && <p className="kucuk">Yerini değiştirmek için basılı tutup sürükle.</p>}
     </>
   )
 }

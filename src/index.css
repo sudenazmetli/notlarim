@@ -93,9 +93,12 @@ dialog::backdrop { background: rgb(3 8 22 / 0.7); }
 .hazirlar button { background: none; border: 1px dashed var(--kenar); color: var(--yazi); font-weight: 400; padding: 8px 14px; }
 .modul-adi { background: none; color: inherit; font: inherit; text-align: left; padding: 0; overflow-wrap: anywhere; }
 .modul-adi span { color: var(--soluk); font-size: 20px; font-weight: 400; }
-.ad-duzenle { display: flex; gap: 8px; margin-bottom: 12px; }
+.modul-basligi { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.modul-basligi h1 { margin: 0; min-width: 0; }
+.modul-basligi:has(.ad-duzenle) .ok { display: none; }
+.ad-duzenle { display: flex; flex: 1; gap: 8px; margin: 0; }
 .ad-duzenle input { flex: 1; min-width: 0; }
-.altlar { margin-bottom: 12px; }
+.altlar .moduller:not(:empty) { margin-bottom: 16px; }
 .altlar .moduller button { min-height: 76px; }
 .tasi { width: 100%; display: flex; align-items: center; gap: 10px; color: var(--soluk); font-size: 15px; }
 .moduller { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }

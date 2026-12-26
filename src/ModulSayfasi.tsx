@@ -13,7 +13,7 @@ export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; a
   const [hazirlaniyor, setHazirlaniyor] = useState(false) // fotoğraf küçültülürken Ekle beklesin
   const [hata, setHata] = useState('')
   const [silinsinMi, setSilinsinMi] = useState(false)
-  const [altFormAcik, setAltFormAcik] = useState(false) // "Alt modül ekle"ye basıldı mı?
+  const [altFormAcik, setAltFormAcik] = useState(false) // başlığın yanındaki + tuşuna basıldı mı?
   const moduller = useLiveQuery(() => db.moduller.orderBy('sira').toArray())
   const modul = moduller?.find((m) => m.id === modulId)
   const ust = moduller?.find((m) => m.id === modul?.ustId) // alt modüldeysek içinde durduğu modül
@@ -47,12 +47,18 @@ export default function ModulSayfasi({ modulId, ac, geri }: { modulId: number; a
   return (
     <>
       <button className="sade" onClick={cik}>‹ {ust ? ust.ad : 'Ana ekran'}</button>
-      {modul && <ModulAdi modul={modul} />}
-      {/* Alt modülün içinde bir daha alt modül olmaz */}
+      <div className="modul-basligi">
+        {modul && <ModulAdi modul={modul} />}
+        {/* Alt modülün içinde bir daha alt modül olmaz */}
+        {modul && !ust && (
+          <button className="ok" aria-label={altFormAcik ? 'Vazgeç' : 'Alt modül ekle'} aria-expanded={altFormAcik} onClick={() => setAltFormAcik(!altFormAcik)}>
+            {altFormAcik ? '×' : '+'}
+          </button>
+        )}
+      </div>
       {modul && !ust && (
         <div className="altlar">
           <Moduller ust={modul} ac={ac} formAcik={altFormAcik} setFormAcik={setAltFormAcik} />
-          <button className="sade" onClick={() => setAltFormAcik(!altFormAcik)}>{altFormAcik ? 'Vazgeç' : '+ Alt modül ekle'}</button>
         </div>
       )}
       <form onSubmit={ekle}>
